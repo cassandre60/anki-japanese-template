@@ -566,6 +566,14 @@
   display: none !important;
 }
 
+/* Front retrieval purity (PRODUCT.md): hide Anki's native marked star on the
+   front card. Anki renders `#_mark` (★; `marked` tag) outside `.card` on BOTH
+   front and back; this rule matches only when no `.back-card` is present, so
+   the back keeps the marked star. Symmetric with `#_flag` above. */
+:not(:has(.back-card)) #_mark {
+  display: none !important;
+}
+
 
 /* ==============================================================================
     6. BACK CARD HIERARCHY — target, reading, meaning (Fluid Typography)
