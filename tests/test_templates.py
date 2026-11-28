@@ -164,6 +164,12 @@ def main():
           re.search(r"@media \(min-width: 768px\)[\s\S]{0,200}\.context-grid", css) is not None)
     check("CSS: front card hides Anki reviewer flag (#_flag)",
           "#_flag" in css and ":not(:has(.back-card))" in css)
+    # Anki renders its native marked star (#_mark, ★; `marked` tag) outside
+    # .card on BOTH front and back; hide it on the front retrieval surface
+    # only — the back keeps it (mirrors the #_flag rule above). Front
+    # retrieval purity (PRODUCT.md): no tags/flags/metadata on front.
+    check("CSS: front card hides Anki native marked star (#_mark), back-only",
+          re.search(r":not\(:has\(\.back-card\)\)\s*#_mark\s*\{[^}]*display:\s*none", css) is not None)
 
     # --- 6b. Redesign: hierarchy with frequency visualizer ---
     check("Back: no default sticky tags bar (tags hidden until explicit More/C reveal)",
