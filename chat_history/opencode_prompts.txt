@@ -2698,3 +2698,9 @@ i meantthe STAR not start sorry, anki redreds it
 ---
 
 B
+
+---
+
+solved, tested it in anki
+push, save your work etc
+closing session
