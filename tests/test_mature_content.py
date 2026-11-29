@@ -71,7 +71,7 @@ def load_block():
     # Extract the `if (!isListening) { ... }` content-search block: from
     # the branch opener to the closing brace before the outer catch.
     m = re.search(
-        r"if \(!isListening\) \{\s*\n\s*/\* BROWSE-PREVIEWER CONTENT SEARCH.*?"
+        r"if \(!isListening && !isMobile\) \{\s*\n\s*/\* BROWSE-PREVIEWER CONTENT SEARCH.*?"
         r"source = 'content-search-ambiguous.*?sentence fallback';\s*\}\s*\}\s*\}\s*\}\s*\}",
         front, re.S)
     if not m:
@@ -129,6 +129,7 @@ try {{
   var container = document.querySelector('.card-container');
   var wrapper = document.querySelector('.card-wrapper');
   var isListening = false;
+  var isMobile = false;
   var interval = null;
   var source = 'unavailable';
 {mock_post}

@@ -97,7 +97,7 @@
                   <span class="audio-btn-label">文</span>
                 </span>
               </button>
-              <span class="raw-audio-source" aria-hidden="true"><a class="replay-button soundLink" href="playsound:a:1" onclick="if(typeof pycmd!=='undefined'){pycmd('play:a:1');return false;}"></a></span>
+              <span class="raw-audio-source" aria-hidden="true"><a class="replay-button soundLink" href="playsound:a:1" onclick="if(typeof pycmd!=='undefined'){pycmd('play:a:1');} return false;"></a></span>
             </div>
           </div>
         {{/Word Audio}}
@@ -113,7 +113,7 @@
                   <span class="audio-btn-label">文</span>
                 </span>
               </button>
-              <span class="raw-audio-source" aria-hidden="true"><a class="replay-button soundLink" href="playsound:a:0" onclick="if(typeof pycmd!=='undefined'){pycmd('play:a:0');return false;}"></a></span>
+              <span class="raw-audio-source" aria-hidden="true"><a class="replay-button soundLink" href="playsound:a:0" onclick="if(typeof pycmd!=='undefined'){pycmd('play:a:0');} return false;"></a></span>
             </div>
           </div>
         {{/Word Audio}}
@@ -131,7 +131,7 @@
                 <span class="audio-btn-label">言葉</span>
               </span>
             </button>
-            <span class="raw-audio-source" aria-hidden="true"><a class="replay-button soundLink" href="playsound:a:0" onclick="if(typeof pycmd!=='undefined'){pycmd('play:a:0');return false;}"></a></span>
+            <span class="raw-audio-source" aria-hidden="true"><a class="replay-button soundLink" href="playsound:a:0" onclick="if(typeof pycmd!=='undefined'){pycmd('play:a:0');} return false;"></a></span>
           </div>
         </div>
       {{/Word Audio}}
@@ -496,6 +496,8 @@
       };
 
       let isListening = false;
+      const isMobile = /Android|iPhone|iPad|iPod/i.test(
+        (typeof navigator !== 'undefined' && navigator.userAgent) || '');
       if (hasListeningTag && hasUsableAudio(tagView)) {
         isListening = true;
         tagView.style.display = '';
@@ -586,7 +588,7 @@
       try {
         /* Fallback-only word mode: no AnkiConnect fetch in this branch —
            the content search below IS the primary path now. */
-        if (!isListening) {
+        if (!isListening && !isMobile) {
           /* BROWSE-PREVIEWER CONTENT SEARCH.
              Identity is reconstructed from field content. NEVER pick
              candidate 0 blindly — duplicates are common (same Expression
