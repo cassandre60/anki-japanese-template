@@ -346,6 +346,7 @@
         container.style.visibility = 'visible';
       };
       const safetyTimeout = setTimeout(reveal, 1200);
+      if (isMobile) { reveal(); clearTimeout(safetyTimeout); }
 
       /* --- CLOZE FALLBACK (BEGIN — headless check extracts this block verbatim) ---
          jidoujisho mobile exports often carry a Sentence with no <b>
@@ -583,7 +584,7 @@
         .replace(/\s+/g, ' ')
         .trim();
 
-      try {
+      if (!isMobile) try {
         /* Fallback-only word mode: no AnkiConnect fetch in this branch —
            the content search below IS the primary path now. */
         if (!isListening) {
@@ -663,6 +664,7 @@
         console.log('[Mature Word Mode] source=' + source +
           ' ivl=' + String(interval) + ' in ' + elapsedMs + 'ms');
 
+      /* end if (!isMobile) */
         const LONG_INTERVAL_DAYS = 365;
 
         // Set to false after confirming that Android works.
