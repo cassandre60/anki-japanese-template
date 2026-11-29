@@ -151,9 +151,27 @@ mechanically verified*. Code implements; tests enforce.
 
 ## CSS invariants
 
-- Zero-reflow reveal: `ruby rt` is hidden with `visibility:hidden` (not
-  `display:none`), shown on `:hover`/`:active`/`:focus`, and pinned by
-  `F` mode without shifting geometry. The hero (per-kanji `furigana`
+- **Zero-reflow reveal (hovering furigana must not move the text).**
+  `ruby rt` is hidden with `visibility:hidden` (not `display:none`;
+  `opacity:0` is used in addition, never instead), so the annotation's
+  layout box is always reserved. Revealing it — on `ruby:hover`/`:active`/`:focus`/
+  `:focus-within`, pinned by `F` mode, or `.card-wrapper.furigana-mode`
+  — changes **only `visibility` and `opacity`, never geometry.** No hover
+  rule may add/change `display`, `position`, `line-height`, `font-size`,
+  `margin`, `padding`, `transform`, `width`, `height`, `letter-spacing`,
+  or `ruby-align`; the only `transition` on `rt` is `opacity`. Base-text
+  and container rects are **identical** hidden vs revealed, single- and
+  multi-line, `<b>`, narrow (mobile) and wide, on `.sentence-japanese`,
+  `.sentence-display`, `.word-display`, and bare `ruby`. A user-hoverable
+  kanji never shifts itself, siblings, lines, or the card (past report:
+  "hovering furigana shows furigana as it should but the whole text
+  moves by a few pixels to make room for the furigana that will appear
+  on top"; recurrence guard). Mechanically enforced (see TEST_STRATEGY):
+  `tests/test_layout.py` **zero-reflow reveal** probes render the real
+  stylesheet, snapshot every base-text + container `getBoundingClientRect`
+  with `rt` hidden vs `visibility:visible`+`opacity:1`, and assert
+  equality ≤0.01px on mobile + desktop for sentence, hero, front, and
+  bare ruby. The hero (per-kanji `furigana`
   field) and the sentence both use native ruby (`display:ruby` /
   `ruby-text`, `space-around` distribution, `palt` small-kana metrics,
   `rt { text-align: start }`), so each reading sits over its base

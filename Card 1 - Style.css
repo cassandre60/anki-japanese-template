@@ -1446,6 +1446,14 @@ ruby rt {
   left: auto;
   transform: none;
   bottom: auto;
+  /* Zero-reflow: hiding is visual only; `visibility:hidden` reserves the
+     annotation's layout box and is never traded for `display:none`. The
+     base-text line boxes are identical hidden vs revealed (measured;
+     tests/test_layout.py zero-reflow probes). `opacity`/`visibility`
+     changes only, never geometry. */
+  visibility: hidden;
+  opacity: 0;
+  transition: opacity 0.15s ease-out;
   text-align: start;
   font-size: 0.5em;
   font-feature-settings: "palt" 1;

@@ -631,6 +631,100 @@ SENTENCE_TWO_KANA_PROBE = """(() => {
 })()"""
 
 
+# Zero-reflow reveal probe: snapshot every rendered BASE-TEXT rect plus the
+# container rect. Hiding `rt` with `visibility:hidden` reserves its layout
+# box; revealing it (`visibility:visible` + `opacity:1`, exactly what
+# `ruby:hover` / `ruby:active` / `ruby:focus-within` / `.furigana-mode` do)
+# must change NOTHING except painting the annotation. `rt` itself is excluded
+# (it is allowed to become visible); every base-text and container rect must
+# be byte-identical (sub-0.01px tolerance).
+ZERO_REFLOW_PROBE = """(() => {
+  const roots = ['.sentence-japanese', '.sentence-display', '.word-display', '.html-content'];
+  const snap = (root) => {
+    const texts = [];
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+      acceptNode(n) {
+        if (!n.textContent.trim()) return NodeFilter.FILTER_REJECT;
+        if (n.parentElement && n.parentElement.closest('rt')) return NodeFilter.FILTER_REJECT;
+        return NodeFilter.FILTER_ACCEPT;
+      }
+    });
+    while (walker.nextNode()) {
+      const n = walker.currentNode;
+      for (let i = 0; i < n.length; i++) {
+        const rg = document.createRange();
+        rg.setStart(n, i); rg.setEnd(n, i + 1);
+        const r = rg.getBoundingClientRect();
+        if (r.width || r.height)
+          texts.push([+r.left.toFixed(3), +r.top.toFixed(3), +r.width.toFixed(3), +r.height.toFixed(3)]);
+      }
+    }
+    const c = root.getBoundingClientRect();
+    return {texts, box: [+c.left.toFixed(3), +c.top.toFixed(3), +c.width.toFixed(3), +c.height.toFixed(3)]};
+  };
+  const out = {};
+  for (const sel of roots) {
+    const el = document.querySelector(sel);
+    if (el) out[sel] = snap(el);
+  }
+  return out;
+})()"""
+
+ZERO_REFLOW_TOL = 0.01
+
+
+def render_zero_reflow(css, body, width, height, forced_visible):
+    """Render `body` with the real CSS; force every `rt` visible when
+    `forced_visible` (same paint-only effect as hover/furigana-mode)."""
+    extra = "rt{visibility:visible!important;opacity:1!important;}" if forced_visible else ""
+    html = (
+        "<!doctype html><html><head><meta charset=\"utf-8\">"
+        f"<style>{css}</style><style>{extra}</style></head><body>"
+        "<div class=\"card back-card\"><div class=\"card-wrapper back-card\">"
+        f"<div class=\"card-container\">{body}</div></div></div>"
+        f"<script>document.title = JSON.stringify({ZERO_REFLOW_PROBE});</script>"
+        "</body></html>"
+    )
+    with tempfile.TemporaryDirectory() as td:
+        path = os.path.join(td, "card.html")
+        with open(path, "w", encoding="utf-8") as f:
+            f.write(html)
+        try:
+            out = subprocess.run(
+                [CHROME, "--headless=new", "--disable-gpu",
+                 "--no-sandbox", "--hide-scrollbars",
+                 f"--window-size={width},{height}",
+                 "--virtual-time-budget=1500",
+                 "--dump-dom", f"file://{path}"],
+                capture_output=True, text=True, timeout=60,
+            ).stdout
+        except subprocess.TimeoutExpired:
+            return None
+    m = re.search(r"<title>(.*?)</title>", out, re.DOTALL)
+    if not m:
+        return None
+    try:
+        return json.loads(m.group(1))
+    except json.JSONDecodeError:
+        return None
+
+
+def _zero_reflow_diff(hidden, visible):
+    """Max abs movement of any base-text/container rect hidden vs visible."""
+    worst = 0.0
+    for sel, h in hidden.items():
+        v = visible.get(sel)
+        if v is None:
+            return 1e9
+        if len(h["texts"]) != len(v["texts"]):
+            return 1e9
+        worst = max(worst, max((abs(a - b) for a, b in zip(h["box"], v["box"])), default=0.0))
+        for ht, vt in zip(h["texts"], v["texts"]):
+            for a, b in zip(ht, vt):
+                worst = max(worst, abs(a - b))
+    return worst
+
+
 def _hex_lum(hexcode: str) -> float:
     hexcode = hexcode.lstrip("#")
     rgb = tuple(int(hexcode[i:i + 2], 16) / 255.0 for i in (0, 2, 4))
@@ -740,6 +834,39 @@ def main():
     # up to 10px. Kill animations/transitions in the harness only so probes
     # measure final layout; the product animations are untouched.
     css += "\n*,*::before,*::after{animation:none!important;transition:none!important;}\n"
+
+    # ---- Zero-reflow reveal (user-reported: hovering sentence furigana
+    # moved the text; QUALITY.md "Zero-reflow reveal") ----
+    # Revealing `rt` is paint-only. Every base-text rect + container rect is
+    # identical with `rt` hidden vs `visibility:visible`+`opacity:1` (the
+    # same state `ruby:hover`/`:active`/`:focus-within`, `F` mode, and
+    # `.furigana-mode` set). Narrow + wide; single + multi-line; `<b>`.
+    ZERO_REFLOW_SENTENCE = (
+        '<div class="sentence-japanese" id="zr">'
+        "そんな<ruby><rb>風</rb><rt>ふう</rt></ruby>に"
+        "<ruby><rb>言</rb><rt>い</rt></ruby>われても、"
+        "<ruby><rb>心</rb><rt>こころ</rt></ruby>は<b>静か</b>。<br>"
+        "<ruby><rb>何</rb><rt>なん</rt></ruby>で<ruby><rb>彼</rb><rt>かれ</rt></ruby>の"
+        "<ruby><rb>頼</rb><rt>たの</rt></ruby>みを<ruby><rb>聞</rb><rt>き</rt></ruby>いてしまったんだろう"
+        "</div>"
+    )
+    ZERO_REFLOW_CASES = (
+        ("sentence-japanese", ZERO_REFLOW_SENTENCE),
+        ("sentence-display", '<div class="sentence-display">そんな<ruby><rb>風</rb><rt>ふう</rt></ruby>に<ruby><rb>言</rb><rt>い</rt></ruby>われても、<b>静か</b>。</div>'),
+        ("word-display", '<div class="word-display">そんな<ruby><rb>風</rb><rt>ふう</rt></ruby>に</div>'),
+        ("html-content", '<div class="html-content">そんな<ruby><rb>風</rb><rt>ふう</rt></ruby>に<ruby><rb>言</rb><rt>い</rt></ruby>われても。</div>'),
+    )
+    for width, height, vp in ((412, 892, "mobile"), (1440, 900, "desktop")):
+        for label, body in ZERO_REFLOW_CASES:
+            hidden = render_zero_reflow(css, body, width, height, False)
+            visible = render_zero_reflow(css, body, width, height, True)
+            check(f"zero-reflow reveal ({vp} {label}): probe returned",
+                  hidden is not None and visible is not None)
+            if hidden and visible:
+                worst = _zero_reflow_diff(hidden, visible)
+                check(f"zero-reflow reveal ({vp} {label}): no base-text or container movement <= {ZERO_REFLOW_TOL}px",
+                      worst <= ZERO_REFLOW_TOL,
+                      f"worstMovement={worst}px")
 
     # ---- Desktop back card (1440x900, rich card) ----
     back = render(BACK_CARD.replace("__CSS__", css), 1440, 900)
