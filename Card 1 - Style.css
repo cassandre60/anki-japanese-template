@@ -4,7 +4,7 @@
  * (Tokyo Night Dark / Aki Paper Light)
  *
  * Source & documentation: https://github.com/cassandre60/anki-japanese-template
- * Version: v1.8.86 — auto-bumped by finish.sh; matches the GitHub release tag
+ * Version: v1.8.87 — auto-bumped by finish.sh; matches the GitHub release tag
  *
  * Front = pure retrieval surface (sentence / word / audio only).
  * Back = strong hierarchy: target → reading → meaning → context →
@@ -1293,7 +1293,10 @@
 .sentence-japanese {
   font-family: var(--font-japanese-serif);
   font-size: clamp(1.25rem, 1.65vw + 0.6rem, 2.05rem);
-  line-height: 1.5;
+  /* Reserve full furigana headroom in the line box (mirrors .word-display §6
+     and .definition-box §6) so ruby and plain lines share uniform vertical
+     rhythm and an unhovered ruby line never opens on hover. */
+  line-height: calc(var(--furigana-headroom) + 1.25em);
   padding-top: 0;
   margin-bottom: clamp(8px, 1.5vmin, 14px);
   color: var(--text-primary);
@@ -1446,12 +1449,23 @@ ruby rt {
   left: auto;
   transform: none;
   bottom: auto;
+  white-space: normal;
   text-align: start;
   font-size: 0.5em;
   font-feature-settings: "palt" 1;
   line-height: normal;
   margin-bottom: 0;
-  /* Colour stays the card accent from the global ruby rt rule. */
+  /* Zero-reflow (issue #9): hide native sentence furigana via foreground ink
+     only (`color: transparent`), never `display:none`, `visibility:hidden`,
+     or `opacity:0`. Keeping `visibility:visible` and `opacity:1` at all
+     times avoids PaintLayer/compositing churn on `display:ruby-text` in
+     QtWebEngine; revealing changes ONLY `color` (pure paint). The global
+     `ruby rt` rule (absolute, out-of-flow ruby for definitions/notes) keeps
+     `visibility:hidden; opacity:0` because it is out of flow. */
+  visibility: visible;
+  opacity: 1;
+  color: transparent;
+  transition: color 0.15s ease-out;
 }
 
 /* Mouse Hover & Mobile Tap Active - 100% Shift-free */
@@ -1461,6 +1475,7 @@ ruby:focus rt,
 ruby:focus-within rt {
   visibility: visible;
   opacity: 1;
+  color: var(--accent-color);
 }
 
 /* 9b. FULL-CARD FURIGANA MODE (back only; F toggles).
@@ -1470,6 +1485,7 @@ ruby:focus-within rt {
 .card-wrapper.furigana-mode ruby rt {
   visibility: visible;
   opacity: 1;
+  color: var(--accent-color);
 }
 
 

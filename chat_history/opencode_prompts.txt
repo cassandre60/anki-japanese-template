@@ -2720,3 +2720,16 @@ why is this taking forver???? why not simply undoing the mistake??stop and respo
 ---
 
 it now rendezresfront card but is  delayed a few sencods, wtf
+
+---
+
+can you fix  issue #9
+
+---
+
+just inspect the furigana code and make it clean so this never happens again, no need for all this machinery
+
+---
+
+solved!!(mark as such)
+push  sync etc,   closing session after

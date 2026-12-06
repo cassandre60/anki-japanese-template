@@ -631,6 +631,74 @@ SENTENCE_TWO_KANA_PROBE = """(() => {
 })()"""
 
 
+# Issue #9 zero-reflow reveal: a reveal on in-flow sentence ruby may change
+# ONLY foreground ink (`color` + currentColor derivatives) — never
+# `visibility`, `opacity`, `display`, `position`, `line-height`, or any
+# layout/compositing-layer property. Pre-fix it toggled `visibility` and
+# `opacity` (and lacked `--furigana-headroom` in `.sentence-japanese`
+# `line-height`), which caused a 9px line-2 shift in live Anki QtWebEngine.
+REVEAL_STYLE_PROBE = """(() => {
+  const sent = document.querySelector('#reveal');
+  if (!sent) return {found: false};
+  const rt = sent.querySelector('rt');
+  if (!rt) return {found: false};
+  const snap = (el) => {
+    const cs = getComputedStyle(el);
+    const out = {};
+    for (const prop of cs) out[prop] = cs.getPropertyValue(prop);
+    return out;
+  };
+  const rects = () => [...sent.querySelectorAll('ruby, rb')].map((el) => {
+    const r = el.getBoundingClientRect();
+    return [r.left, r.top, r.width, r.height];
+  });
+  const rules = [];
+  const collect = (list) => {
+    for (let i = 0; i < list.length; i++) {
+      const rule = list[i];
+      if (rule.selectorText) {
+        const selectors = rule.selectorText.split(',').map((s) => s.trim());
+        if (selectors.includes('ruby:hover rt') ||
+            selectors.some((s) => s.endsWith('.furigana-mode ruby rt'))) rules.push(rule);
+      } else if (rule.cssRules) {
+        collect(rule.cssRules);
+      }
+    }
+  };
+  for (const sheet of document.styleSheets) collect(sheet.cssRules);
+  const before = snap(rt);
+  const rectsBefore = rects();
+  const applied = [];
+  for (const rule of rules) {
+    for (const prop of rule.style) {
+      if (!applied.includes(prop)) applied.push(prop);
+      rt.style.setProperty(prop, rule.style.getPropertyValue(prop),
+                           rule.style.getPropertyPriority(prop));
+    }
+  }
+  const after = snap(rt);
+  const rectsAfter = rects();
+  const changed = Object.keys(before).filter((k) => before[k] !== after[k]);
+  let worstRect = 0;
+  for (let i = 0; i < rectsBefore.length; i++) {
+    for (let j = 0; j < 4; j++) {
+      worstRect = Math.max(worstRect, Math.abs(rectsBefore[i][j] - rectsAfter[i][j]));
+    }
+  }
+  return {
+    found: true,
+    rules: rules.map((r) => r.selectorText),
+    applied,
+    changed,
+    visibilityBefore: before.visibility,
+    opacityBefore: before.opacity,
+    colorBefore: before.color,
+    colorAfter: after.color,
+    worstRect: +worstRect.toFixed(3),
+  };
+})()"""
+
+
 def _hex_lum(hexcode: str) -> float:
     hexcode = hexcode.lstrip("#")
     rgb = tuple(int(hexcode[i:i + 2], 16) / 255.0 for i in (0, 2, 4))
@@ -959,9 +1027,10 @@ def main():
     # boundary.
     one_line = css_early.replace("\n", " ")
     check(
-        "sentence furigana: rt readable size, palt, and start alignment",
+        "sentence furigana: rt readable size, palt, start alignment, and transparent hide",
         re.search(r"\.sentence-japanese rt\s*\{[^}]*display:\s*ruby-text[^}]*position:\s*static[^}]*text-align:\s*start[^}]*font-size:\s*0\.5em[^}]*font-feature-settings:\s*[\"']palt[\"'](?:\s*1)?", one_line) is not None
-        and re.search(r"\.sentence-japanese rt\s*\{[^}]*\bcolor\s*:", one_line) is None,
+        and re.search(r"\.sentence-japanese rt\s*\{[^}]*\bcolor\s*:\s*transparent", one_line) is not None
+        and re.search(r"\.sentence-japanese\s*\{[^}]*line-height:\s*calc\([^}]*var\(--furigana-headroom\)", one_line) is not None,
     )
     check(
         "sentence furigana: native ruby with space-around distribution",
@@ -1000,6 +1069,49 @@ def main():
         check("sentence furigana (2 kana): rt keeps the accent colour",
               tk.get("found") and tk.get("rtColor") == tk.get("accentColor"),
               f"rt={tk.get('rtColor')} accent={tk.get('accentColor')}")
+
+    # ---- Issue #9: reveal must be ink-only (zero-reflow guarantee) ----
+    # Live Anki QtWebEngine shifted line 2 by 9px on line-1 ruby hover when
+    # `.sentence-japanese` used `line-height: 1.5` and `rt` toggled `opacity`
+    # (`0 -> 1` + PaintLayer transition). Reserving `--furigana-headroom` in
+    # `.sentence-japanese` `line-height` and hiding `rt` with `color: transparent`
+    # (keeping `visibility: visible; opacity: 1` always) guarantees reveal
+    # changes ONLY foreground ink color, never layout or compositing layers.
+    reveal_html = (
+        "<!doctype html><html><head><meta charset=\"utf-8\">"
+        "<style>__CSS__</style></head><body>"
+        "<div class=\"card back-card\"><div class=\"card-wrapper back-card\">"
+        "<div class=\"card-container\">"
+        "<div class=\"sentence-japanese\" id=\"reveal\">"
+        "まゆりがそんな<ruby><rb>風</rb><rt>かぜ</rt></ruby>に"
+        "<ruby><rb>呼</rb><rt>よ</rt></ruby>びかけているが、"
+        "<ruby><rb>出</rb><rt>で</rt></ruby>てくるわけがない。"
+        "</div></div></div></div>"
+        "<script>document.title = JSON.stringify(" + REVEAL_STYLE_PROBE + ");</script>"
+        "</body></html>"
+    )
+    rv = render_overlap(reveal_html.replace("__CSS__", css), 1440, 900)
+    check("sentence furigana reveal: probe returned",
+          rv is not None and rv.get("found", False))
+    if rv and rv.get("found"):
+        reveal_selectors = " ".join(rv.get("rules") or [])
+        changed = rv.get("changed", ["?"])
+        check("sentence furigana reveal: hover and F-mode reveal rules found",
+              "ruby:hover rt" in reveal_selectors
+              and "furigana-mode ruby rt" in reveal_selectors,
+              f"rules={rv.get('rules')}")
+        check("sentence furigana reveal: hidden rt stays visibility:visible and opacity:1",
+              rv.get("visibilityBefore") == "visible" and rv.get("opacityBefore") == "1"
+              and rv.get("colorBefore") == "rgba(0, 0, 0, 0)",
+              f"vis={rv.get('visibilityBefore')} op={rv.get('opacityBefore')} col={rv.get('colorBefore')}")
+        check("sentence furigana reveal: changes only ink color (no opacity/visibility/layout)",
+              "color" in (rv.get("applied") or [])
+              and bool(changed)
+              and all(p == "color" or p.endswith("-color") for p in changed),
+              f"changed={changed} applied={rv.get('applied')}")
+        check("sentence furigana reveal: ruby/base rects identical",
+              rv.get("worstRect", 999) <= 0.01,
+              f"worst={rv.get('worstRect')}px")
 
     # ---- Hero furigana: adjacent per-kanji readings must never collide ----
     # Reported v1.8.77: 勉[べん]強[きょう] rendered べん|きょう with ん and

@@ -152,9 +152,19 @@ mechanically verified*. Code implements; tests enforce.
 
 ## CSS invariants
 
-- Zero-reflow reveal: `ruby rt` is hidden with `visibility:hidden` (not
-  `display:none`), shown on `:hover`/`:active`/`:focus`, and pinned by
-  `F` mode without shifting geometry. The hero (per-kanji `furigana`
+- Zero-reflow reveal: **a reveal on in-flow sentence ruby changes ONLY
+  foreground ink color (`color: transparent` → `color: var(--accent-color)`)**.
+  `display:none` is never used. Out-of-flow ruby (the global absolute `rt`
+  for definitions/notes) is hidden with `visibility:hidden` + `opacity:0` —
+  its box cannot reflow anything by construction. In-flow native ruby
+  (`.sentence-japanese`, `.word-display`) keeps `visibility:visible` and
+  `opacity:1` at all times (never creating/destroying a composited layer on
+  hover), and `.sentence-japanese` reserves `--furigana-headroom` in its
+  `line-height` (matching `.word-display` and `.definition-box`) so every
+  line reserves full ruby height from first paint. Enforced by
+  `tests/test_layout.py` computed-style probe (no `visibility`/`opacity`/
+  layout properties may change on reveal; base/ruby rects identical).
+  The hero (per-kanji `furigana`
   field) and the sentence both use native ruby (`display:ruby` /
   `ruby-text`, `space-around` distribution, `palt` small-kana metrics,
   `rt { text-align: start }`), so each reading sits over its base
@@ -184,7 +194,7 @@ mechanically verified*. Code implements; tests enforce.
   widths; the old 4.5vmin slope left the word at ~1.54x, looking like a
   second sentence). The desktop `.word-display` clamp is untouched.
   Zero-reflow still holds for reveal because the hidden rt keeps its
-  layout box.
+  layout box and the reveal never changes any property but opacity.
 
   inline-size` present; the retained context-grid compatibility rules keep
   their media-query fallback.
