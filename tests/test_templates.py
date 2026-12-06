@@ -327,6 +327,13 @@ def main():
     check("Front: post helper UA-guards every AnkiConnect call (mobile rejects before fetch)",
           re.search(r"const post = \(action, params\) => \{[\s\S]*?/Android\|iPhone\|iPad\|iPod/i\.test\(ua\)", front) is not None
           and "AnkiConnect is desktop-only" in front)
+    check("Front: isMobile defined before first use (no ReferenceError/TDZ skip)",
+          front.count("const isMobile") == 1
+          and front.index("const isMobile") < front.index("if (isMobile)")
+          and re.search(r"const isMobile = /Android\|iPhone\|iPad\|iPod/i\.test\(", front) is not None)
+    check("Front: mobile guard stays inside the mature-mode try (finally still reveals/resets)",
+          "if (!isListening && !isMobile)" in front
+          and "if (!isMobile) try" not in front)
     check("Front: QtWebEngine allowlist — fetch only from desktop Anki's engine",
           re.search(r"const post = \(action, params\) => \{[\s\S]*?/QtWebEngine/i\.test\(ua\)", front) is not None
           and "requires desktop QtWebEngine" in front)
@@ -416,6 +423,38 @@ def main():
     # 10b. Unconditional shells collapse when all conditional children absent.
     check("CSS: empty .audio-row collapses (no button => gone)",
           re.search(r"\.audio-row:not\(:has\(\.circular-audio-btn\)\)\s*\{\s*display:\s*none", css) is not None)
+
+    # 10a. Audio buttons are gated on playable CONTENT, not field presence.
+    # A non-empty sentinel (`null`, whitespace, placeholder text) passes
+    # `{{#Word Audio}}` but must never leave a dead button.
+    check("Back: audio buttons require a playable reference (replay link / [sound:])",
+          "window.hasPlayableAudio = function" in back
+          and "/\\[sound:[^\\]]+\\]/" in back
+          and "a.replaybutton" in back and "a.sound" in back
+          and "window.initAudioButtons = function" in back
+          and "window.initAudioButtons();" in back)
+    check("Back: dead audio rows are removed, not just CSS-hidden",
+          "wrapper.remove()" in back
+          and "row.querySelector('.circular-audio-btn')" in back)
+    check("Front: usable audio requires a playable reference (not any text)",
+          "const hasUsableAudio = (view)" in front
+          and "/\\[sound:[^\\]]+\\]/" in front
+          and "a.replaybutton" in front and "a.sound" in front
+          and "hasLink || hasText" not in front)
+    check("Front: stub tag view is cross-checked against the classic view's real field",
+          "const tagPlayable = hasListeningTag && hasUsableAudio(tagView)" in front
+          and "(!classicView || hasUsableAudio(classicView))" in front)
+
+    # 10a2. The pure-listening sentence fallback is unconditional: the
+    # resolver rejects a junk audio field, so the sentence must still exist
+    # (otherwise the front is blank).
+    fallback = re.search(
+        r"<!-- Bulletproof Fallback.*?\{\{/Frequency\}\}", front, re.DOTALL)
+    check("Front: pure-listening sentence fallback is unconditional",
+          fallback is not None
+          and 'class="sentence-display"' in fallback.group(0)
+          and "{{^Sentence Audio}}" not in fallback.group(0)
+          and "{{#Sentence Audio}}" not in fallback.group(0))
     check("CSS: empty .context-grid collapses (no sentence/context/picture => gone)",
           re.search(r"\.context-grid:not\(:has\([^)]+\)\)\s*\{\s*display:\s*none", css) is not None)
     check("CSS: empty .context-main collapses (no sentence/context => gone)",

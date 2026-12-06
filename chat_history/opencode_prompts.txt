@@ -2699,3 +2699,7 @@ i meantthe STAR not start sorry, anki redreds it
 ---
 
 B
+
+---
+
+audio buttons still show if there is no audio field

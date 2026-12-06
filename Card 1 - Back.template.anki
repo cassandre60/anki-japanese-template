@@ -503,6 +503,34 @@
         }
     };
 
+    /* --- AUDIO BUTTON GATING (content, not just field presence) ---
+       The Word Audio / Sentence Audio conditionals only test that the field
+       is non-empty. Yomitan/Jidoujisho exports can leave sentinels such as
+       `null`, `NULL`, padding whitespace, or placeholder text in an audio
+       field; those pass the conditional and render a dead 言葉/文 button.
+       Anki turns real [sound:...] tags into a native replay link before this
+       runs, so require an actual playable reference and drop the rest. */
+    window.hasPlayableAudio = function(source) {
+        if (!source) return false;
+        if (source.querySelector(
+          'a.replaybutton, .replaybutton, .replay-button, a.sound, .soundLink, audio'
+        )) return true;
+        return /\[sound:[^\]]+\]/.test(source.textContent || '');
+    };
+
+    window.initAudioButtons = function() {
+        document.querySelectorAll('.audio-btn-wrapper').forEach(function(wrapper) {
+            if (!window.hasPlayableAudio(wrapper.querySelector('.raw-audio-source'))) {
+                wrapper.remove();
+            }
+        });
+        /* Empty-shell guard for engines without :has() as well as the CSS
+           guard: no margin/gap survives when both audio fields are absent. */
+        document.querySelectorAll('.audio-row').forEach(function(row) {
+            if (!row.querySelector('.circular-audio-btn')) row.remove();
+        });
+    };
+
     /* --- DEFINITION TRUNCATOR (3-line cap + click to expand, stays open) --- */
     /* Visual-content probe: a Definition may legitimately be a pasted image
        with no text nodes at all (alt text is not textContent). A text-only
@@ -819,6 +847,7 @@
     window.prepareDefinitionBoxes();
     window.pruneCompactedGlossary();
     window.renderFrequencyIndicator();
+    window.initAudioButtons();
     window.initSecondarySection();
     window.initCardShortcuts();
     window.initPitchAccents();

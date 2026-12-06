@@ -211,7 +211,12 @@ mechanically verified*. Code implements; tests enforce.
   prose cap; empty secondary blocks inside More are stripped (media-only
   blocks survive).
 - **No control is rendered unless its backing field/content exists**: audio
-  buttons are gated on their audio field; the More toggle and its section
+  buttons are gated on playable audio content (native replay link or
+  `[sound:...]`), never on mere field non-emptiness — sentinel values such as
+  `null`, `NULL`, padding whitespace, or placeholder text must not leave a
+  dead 言葉/文 button; on the pure-listening shape the tag view's stub link
+  is cross-checked against the classic view's real field; the More toggle and
+  its section
   self-remove when no secondary content exists; shortcut hints for `X`/`C`
   are removed at init when translation/More is absent. A missing field never
   leaves a dead button or affordance behind.

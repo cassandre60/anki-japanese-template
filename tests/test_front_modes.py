@@ -3,16 +3,21 @@
 
 Extracts the LISTENING RESOLVER block verbatim from the real
 `Card 1 - Front.template.anki` and runs it in headless Chrome against
-six front-state harnesses, asserting the resolved mode:
+front-state harnesses, asserting the resolved mode:
 
   1. classic audio-only (no Definition/Extended/Frequency + audio)
      -> listening front: sentence removed, listening-view visible
-  2. #listening tag + glosses -> listening front (deliberate exercise)
-  3. sentence audio + glosses, no tag -> sentence front (regular card)
-  4. no audio at all -> sentence front
-  5. Frequency legacy probe -> sentence front (never the audio button)
-  6. tag but no Sentence Audio -> sentence front (markup is gated on
+  2. classic audio-only with a junk audio value (`null`, whitespace)
+     -> sentence front (no dead listening button)
+  3. #listening tag + glosses -> listening front (deliberate exercise)
+  4. sentence audio + glosses, no tag -> sentence front (regular card)
+  5. no audio at all -> sentence front
+  6. Frequency legacy probe -> sentence front (never the audio button)
+  7. tag but no Sentence Audio -> sentence front (markup is gated on
      Sentence Audio existing)
+  8. #listening + pure-listening shape with junk Sentence Audio ->
+     sentence front (the stub tag link is cross-checked against the
+     classic view's real field)
 
 Run directly:  python3 tests/test_front_modes.py
 Wired into ./verify alongside the other suites. Skipped gracefully
@@ -60,26 +65,39 @@ def load_resolver():
     return m.group(0)
 
 
-# (name, has_audio_card, tags_text, tag_audio_source)
+# (name, has_audio_card, tags_text, tag_audio_source, classic_audio_source)
 # tag_audio_source: content placed inside .raw-audio-source for the tag view.
 #   Empty string = no audio field rendered (Policy B fallback test).
+# classic_audio_source: content placed inside the classic view's
+#   .raw-audio-source. Defaults to a real [sound:...] tag; junk values
+#   (`null`, whitespace) represent Yomitan/Jidoujisho sentinels.
 CASES = [
-    ("classic audio-only (listening-view present)", True, "", None),
-    ("normal card (glosses, no listening-view)", False, "", None),
-    ("word card (no audio on front)", False, "", None),
-    ("#listening tag with Sentence Audio", False, "listening", "[sound:sentence.mp3]"),
-    ("#listening tag with Word Audio only", False, "listening", "[sound:word.mp3]"),
-    ("#listening tag WITHOUT audio (Policy B fallback)", False, "listening", ""),
-    ("non-listening tag (vocab tag with glosses)", False, "vocab n3", "[sound:x.mp3]"),
+    ("classic audio-only (listening-view present)", True, "", None, "[sound:test.mp3]"),
+    ("classic audio-only with 'null' sentinel (no playable audio)", True, "", None, "null"),
+    ("classic audio-only with whitespace audio field", True, "", None, "\u3000\u3000"),
+    ("classic audio-only with replay link", True, "", None,
+     '<a class="replay-button soundLink" href="#"></a>'),
+    ("normal card (glosses, no listening-view)", False, "", None, "[sound:test.mp3]"),
+    ("word card (no audio on front)", False, "", None, "[sound:test.mp3]"),
+    ("#listening tag with Sentence Audio", False, "listening", "[sound:sentence.mp3]", "[sound:test.mp3]"),
+    ("#listening tag with Word Audio only", False, "listening", "[sound:word.mp3]", "[sound:test.mp3]"),
+    ("#listening tag WITHOUT audio (Policy B fallback)", False, "listening", "", "[sound:test.mp3]"),
+    ("non-listening tag (vocab tag with glosses)", False, "vocab n3", "[sound:x.mp3]", "[sound:test.mp3]"),
     # Exactly-one-button invariant: a pure #listening audio card renders BOTH
     # a tag-listening-view and a classic-listening-view in the markup. The
     # resolver must keep only the active one (tag-listening-view wins) and
     # remove the dead/duplicate classic view.
-    ("#listening + audio card (both views in markup)", True, "listening", "[sound:sentence.mp3]"),
+    ("#listening + audio card (both views in markup)", True, "listening", "[sound:sentence.mp3]", "[sound:test.mp3]"),
+    # The real tag view carries a stub replay link, so the classic view's
+    # real field is the truth source whenever both are present. Junk in
+    # that field must not keep a dead tag button alive.
+    ("#listening + pure-listening shape with junk Sentence Audio", True, "listening",
+     '<a class="replay-button soundLink" href="#"></a>', "null"),
 ]
 
 
-def build_html(resolver, is_listening_card, tags_text="", tag_audio_source=None):
+def build_html(resolver, is_listening_card, tags_text="", tag_audio_source=None,
+               classic_audio_source="[sound:test.mp3]"):
     sent_html = '<div class="sentence-display">世の中って<b>不公平</b>よね</div>'
     if tags_text is not None and tags_text != "":
         # When tag_audio_source is None, no tag-listening-view is rendered
@@ -106,7 +124,7 @@ def build_html(resolver, is_listening_card, tags_text="", tag_audio_source=None)
         '<div class="listening-view classic-listening-view">'
         '<div class="audio-btn-wrapper">'
         '<button type="button" class="circular-audio-btn large-audio-btn">文</button>'
-        '<span class="raw-audio-source" aria-hidden="true">[sound:test.mp3]</span>'
+        f'<span class="raw-audio-source" aria-hidden="true">{classic_audio_source}</span>'
         '</div>'
         '</div>'
     ) if is_listening_card else ""
@@ -166,8 +184,9 @@ def main():
     resolver = load_resolver()
 
     for case in CASES:
-        name, is_listening, tags_text, tag_audio = case
-        r = render(build_html(resolver, is_listening, tags_text, tag_audio))
+        name, is_listening, tags_text, tag_audio, classic_audio = case
+        r = render(build_html(resolver, is_listening, tags_text, tag_audio,
+                              classic_audio))
         check(f"{name}: probe returned", r is not None)
         if not r:
             continue
@@ -176,20 +195,23 @@ def main():
             continue
         check(f"{name}: resolver ran without errors", True)
 
-        # Policy B: #listening without usable audio falls back to sentence front.
-        # A classic audio-only card (is_listening_card=True) always has a real
-        # audio source in its classic-listening-view, so it activates listening.
-        is_policy_b_fallback = (
-            tags_text and "listening" in tags_text
-            and tag_audio == ""
+        # A classic-view audio source is usable only when it is a real
+        # reference (raw [sound:...] tag or a native replay link), never a
+        # sentinel like `null` or padding whitespace.
+        classic_present = is_listening
+        classic_usable = classic_present and (
+            bool(re.search(r"\[sound:[^\]]+\]", classic_audio))
+            or "<a " in classic_audio
         )
+        tag_requested = bool(tags_text and "listening" in tags_text)
         has_tag_audio = tag_audio is not None and tag_audio != ""
-        expected_listening = is_listening or (
-            tags_text and "listening" in tags_text and has_tag_audio
+        # The real tag view carries a stub replay link, so it cannot prove
+        # the field is playable on its own. When the pure-listening classic
+        # view exists, its real field must also be usable.
+        tag_playable = tag_requested and has_tag_audio and (
+            not classic_present or classic_usable
         )
-        # Policy B: tag without audio → sentence front
-        if is_policy_b_fallback:
-            expected_listening = False
+        expected_listening = tag_playable or classic_usable
 
         if expected_listening:
             check(f"{name}: listening front active (view visible, sentence removed, exactly 1 view)",

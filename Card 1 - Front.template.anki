@@ -220,17 +220,22 @@
         {{/Word Audio}}
         {{/Sentence Audio}}
 
-        <!-- Bulletproof Fallback: No Sentence audio -->
-        {{^Sentence Audio}}
-            <div class="sentence-display">
-              {{#Sentence}}
-                {{edit:Sentence}}
-              {{/Sentence}}
-              {{^Sentence}}
-                {{edit:Expression}}
-              {{/Sentence}}
-            </div>
-        {{/Sentence Audio}}
+        <!-- Bulletproof Fallback: always rendered on the pure listening
+             shape, independent of the audio field's content. An Anki
+             field-presence conditional only tests emptiness, so a field
+             holding a sentinel (`null`, padding whitespace) would otherwise
+             suppress this block while the resolver rejects the dead button —
+             leaving a blank front. Listening mode removes this block when
+             real audio activates, so it never coexists with the listening
+             view. -->
+        <div class="sentence-display">
+          {{#Sentence}}
+            {{edit:Sentence}}
+          {{/Sentence}}
+          {{^Sentence}}
+            {{edit:Expression}}
+          {{/Sentence}}
+        </div>
         {{/Frequency}}
       {{/Extended definition}}
     {{/Definition}}
@@ -337,6 +342,14 @@
           : Date.now()
       );
       const t0 = nowMs();
+
+      /* Platform guard: AnkiConnect is desktop-only. Must be defined
+         BEFORE the reveal block below — a later `const` hits the temporal
+         dead zone and an undeclared one is a ReferenceError; either skips
+         the cloze fallback, the listening resolver, and mature mode (only
+         the safety timer would reveal the card). */
+      const isMobile = /Android|iPhone|iPad|iPod/i.test(
+        (typeof navigator !== 'undefined' && navigator.userAgent) || '');
 
       /* Safety Reveal: Ensure card shows even if async calls hang.
          Timing budget: 500ms AnkiConnect race / 1200ms reveal cap. The
@@ -474,32 +487,52 @@
          2. Classic audio-only / pathological legacy card: Definition, Extended
             definition, and Frequency are absent and audio is present
             (classic-listening-view).
+         "Usable" means a playable reference (native replay link or
+         [sound:...]), never a non-empty field: sentinel values such as
+         `null` or padding whitespace must not activate a dead button.
          Normal study cards without #listening tag never show audio on front.
 
          Exactly-one-listening-button invariant: the markup may render both a
          tag-listening-view and a classic-listening-view for the same audio;
          the resolver keeps only the active one and removes every dead/
          duplicate view, plus strips any listening view whose audio source
-         is empty (missing field). */
+         is empty or not playable. */
       const tagsProbe = container.querySelector('.tags-probe');
       const tagText = tagsProbe ? (tagsProbe.textContent || '') : '';
       const hasListeningTag = /(^|[\s:#])listening([\s:#]|$)/i.test(tagText);
       const tagView = container.querySelector('.tag-listening-view');
       const classicView = container.querySelector('.classic-listening-view');
 
+      /* Usable audio = a playable reference, not merely a non-empty field.
+         Anki converts real [sound:...] tags into a native replay link
+         before this runs; Yomitan/Jidoujisho exports can leave sentinels
+         (`null`, `NULL`, padding whitespace, placeholder text) in an audio
+         field, which render as plain text. Treating any text as playable
+         would activate a dead listening button (and hide the sentence
+         front). Accept only a replay link, an <audio> element, or a
+         not-yet-converted [sound:...] tag. */
       const hasUsableAudio = (view) => {
         if (!view) return false;
         const src = view.querySelector('.raw-audio-source');
         if (!src) return false;
-        const hasLink = !!src.querySelector('a, .replaybutton, .replay-button, .soundLink');
-        const hasText = !!(src.textContent || '').replace(/\s+/g, ' ').trim();
-        return hasLink || hasText;
+        if (src.querySelector(
+          'a.replaybutton, .replaybutton, .replay-button, a.sound, .soundLink, audio'
+        )) return true;
+        return /\[sound:[^\]]+\]/.test(src.textContent || '');
       };
 
+      /* The tag view intentionally carries a stub replay link instead of the
+         raw field (embedding [sound:...] on the front autoplays on card
+         load). When the pure-listening classic view is also present, it
+         DOES carry the real field — use it as the truth source so a junk
+         Sentence Audio value cannot keep a dead tag button alive. A
+         #listening card with definitions has no classic view; there the
+         stub is the only probe and the limitation is accepted. */
+      const tagPlayable = hasListeningTag && hasUsableAudio(tagView) &&
+        (!classicView || hasUsableAudio(classicView));
+
       let isListening = false;
-      const isMobile = /Android|iPhone|iPad|iPod/i.test(
-        (typeof navigator !== 'undefined' && navigator.userAgent) || '');
-      if (hasListeningTag && hasUsableAudio(tagView)) {
+      if (tagPlayable) {
         isListening = true;
         tagView.style.display = '';
         wrapper.classList.add('listening-mode');
@@ -586,7 +619,7 @@
         .replace(/\s+/g, ' ')
         .trim();
 
-      if (!isMobile) try {
+      try {
         /* Fallback-only word mode: no AnkiConnect fetch in this branch —
            the content search below IS the primary path now. */
         if (!isListening && !isMobile) {
@@ -666,7 +699,6 @@
         console.log('[Mature Word Mode] source=' + source +
           ' ivl=' + String(interval) + ' in ' + elapsedMs + 'ms');
 
-      /* end if (!isMobile) */
         const LONG_INTERVAL_DAYS = 365;
 
         // Set to false after confirming that Android works.

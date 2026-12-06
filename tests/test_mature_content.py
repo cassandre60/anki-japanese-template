@@ -58,9 +58,10 @@ def load_block():
     then strip `await` keywords so the harness can run it synchronously
     (the mock `post` returns values directly, not Promises).
 
-    The block is the `if (!isListening) { ... }` body inside the main
-    try: content search IS the primary path now (the live guiCurrentCard
-    reviewer read was removed). We also extract escQuery/normText helpers.
+    The block is the `if (!isListening && !isMobile) { ... }` body inside
+    the main try: content search IS the primary path now (the live
+    guiCurrentCard reviewer read was removed). We also extract
+    escQuery/normText helpers.
     """
     with open(FRONT, encoding="utf-8") as f:
         front = f.read()
@@ -68,8 +69,9 @@ def load_block():
     norm_t = re.search(r"const normText = \(s\) => s\s.*?\.trim\(\);", front, re.S)
     if not esc_q or not norm_t:
         raise RuntimeError("escQuery/normText helpers not found in front template")
-    # Extract the `if (!isListening) { ... }` content-search block: from
-    # the branch opener to the closing brace before the outer catch.
+    # Extract the `if (!isListening && !isMobile) { ... }` content-search
+    # block: from the branch opener to the closing brace before the outer
+    # catch. The harness runs with isMobile=false (desktop path).
     m = re.search(
         r"if \(!isListening && !isMobile\) \{\s*\n\s*/\* BROWSE-PREVIEWER CONTENT SEARCH.*?"
         r"source = 'content-search-ambiguous.*?sentence fallback';\s*\}\s*\}\s*\}\s*\}\s*\}",
@@ -129,7 +131,7 @@ try {{
   var container = document.querySelector('.card-container');
   var wrapper = document.querySelector('.card-wrapper');
   var isListening = false;
-  var isMobile = false;
+  var isMobile = false; /* desktop path: content search is exercised */
   var interval = null;
   var source = 'unavailable';
 {mock_post}
