@@ -38,10 +38,12 @@
           front.
          - Front sentence sizing: pure CSS (base clamp + smaller phone
            override in the stylesheet's mobile block). No JS involved.
-         - Front reveal is deterministic and safe: the anti-flash
-           visibility gate never depends on a single async path or timer
-           that can be throttled into a blank front. R shortcut is
-           Anki-owned; the template's custom shortcuts are Z/X/C only.
+         - Front reveal is deterministic and safe: the card is NOT
+           hidden by default, so no script error, slow async call or
+           throttled timer can ever blank it. JS only enhances (listening
+           button, mature word mode); the sentence front is painted from
+           the first frame. R shortcut is Anki-owned; the template's
+           custom shortcuts are Z/X/C only.
 
          Minimalism (PRODUCT.md): the front shows NO other UI — no tags,
          no badges, no metadata, no labels, NO AUDIO on normal cards.
@@ -49,7 +51,7 @@
 -->
 
 <div class="card-wrapper">
-  <div class="card-container" style="visibility: hidden;">
+  <div class="card-container">
     <!-- Mature-Card Word Mode probe: shown instead of sentence when interval >= threshold -->
     <div class="front-word-display">{{edit:Expression}}</div>
 
@@ -330,6 +332,12 @@
     const wrapper = document.querySelector('.card-wrapper');
 
     if (container && wrapper) {
+      /* WebView DOM re-use can carry listening-mode/word-mode over from the
+         previous card; either class hides the sentence front. Clear them
+         synchronously, before anything is painted, so a stale class can
+         never blank this card. The resolver/finally set the correct one. */
+      wrapper.classList.remove('listening-mode', 'word-mode');
+
       let wordMode = false;
       let interval = null;
       let source = 'unavailable';
@@ -351,14 +359,16 @@
       const isMobile = /Android|iPhone|iPad|iPod/i.test(
         (typeof navigator !== 'undefined' && navigator.userAgent) || '');
 
-      /* Safety Reveal: Ensure card shows even if async calls hang.
-         Timing budget: 500ms AnkiConnect race / 1200ms reveal cap. The
-         cap only binds failure paths; the word-mode toggle runs before
-         reveal. Mobile skips retrieval entirely, so it reveals at once. */
+      /* Reveal safety belt. The card-container is NOT hidden by default
+         (see the markup), so the sentence front is painted from the
+         first frame and a failed/throttled script can never blank it.
+         These calls are a no-op belt for any client that injects the
+         container hidden; mobile skips retrieval entirely. The bounded
+         cap stays far below any perceivable delay. */
       const reveal = () => {
         container.style.visibility = 'visible';
       };
-      const safetyTimeout = setTimeout(reveal, 1200);
+      const safetyTimeout = setTimeout(reveal, 400);
       if (isMobile) { reveal(); clearTimeout(safetyTimeout); }
 
       /* --- CLOZE FALLBACK (BEGIN — headless check extracts this block verbatim) ---
@@ -716,8 +726,11 @@
           !isListening &&
           hasExpression;
 
-        // Explicitly reset the class as well as enabling it.
+        // Explicitly set BOTH classes: WebView DOM re-use can carry
+        // listening-mode/word-mode over from the previous card, and either
+        // class hides the sentence front, leaving an apparently blank card.
         wrapper.classList.toggle('word-mode', wordMode);
+        wrapper.classList.toggle('listening-mode', isListening);
 
         if (DEBUG_MATURE_MODE) {
           let diagnostic = wrapper.querySelector('.mwm-debug');

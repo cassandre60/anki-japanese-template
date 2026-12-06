@@ -58,10 +58,11 @@ mechanically verified*. Code implements; tests enforce.
   AnkiConnect call before any fetch); if ambiguity remains, retrieval
   fails safely to the sentence front. It never picks candidate 0
   blindly.
-- Any retrieval failure degrades to the sentence front; anti-flash
-  `visibility:hidden` gate with a bounded reveal cap. The gate is
-  deterministic and safe: it must never depend on a single async path or
-  timer that can be throttled, and it must never leave a blank/hung card.
+- Any retrieval failure degrades to the sentence front. The front is NOT
+  hidden by default: it is painted from the first frame, so no script
+  error, slow async call or throttled timer can blank it. JS only
+  enhances (listening button, mature word mode); `reveal()` remains a
+  no-op safety belt with a bounded cap.
 - Cloze rebuild fires only when Sentence lacks `<b>`/`<strong>` **and** the
   full prefix/body/suffix trio is non-empty. A fuller sentence that already
   contains the trio is never replaced by a cloze fragment of itself

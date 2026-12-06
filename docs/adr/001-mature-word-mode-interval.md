@@ -36,8 +36,9 @@ this one identical path. The `post` helper **UA-guards every AnkiConnect
 call before any fetch**: on Android/iOS it rejects immediately, so mobile
 makes no network request at all — Mature Word Mode is intentionally
 disabled there and the ordinary sentence front is shown. Listening fronts
-skip all retrieval. Any failure degrades to the sentence front behind an
-anti-flash gate.
+skip all retrieval. Any failure degrades to the sentence front, which is
+painted from the first frame (the front is never hidden by default, so a
+failed or throttled script cannot blank it).
 
 ## Consequences
 

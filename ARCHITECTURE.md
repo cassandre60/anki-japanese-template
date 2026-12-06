@@ -81,10 +81,10 @@ Browse previewer now share the identical code path):
 - Mobile: **no retrieval** — `post` UA-guards every AnkiConnect call
   before any fetch (refused localhost requests surface natively as false
   "Failed to load" media warnings); interval stays null → sentence front.
-Anti-flash gate (`visibility:hidden` → reveal, 1200 ms safety cap); blank
-sentence blocks are removed after the cloze fixup. The gate is
-deterministic and safe: it never depends on a single async path or timer
-that can be throttled. See `docs/adr/001-*`.
+Front is painted from the first frame (never hidden by default, so no
+script error or async stall can blank it); `reveal()` is a no-op safety
+belt with a bounded cap; blank sentence blocks are removed after the
+cloze fixup. See `docs/adr/001-*`.
 
 `:has()` is intentional architecture for empty-shell collapse (§6b, §10);
 it is not removed for theoretical portability. Front template size is not

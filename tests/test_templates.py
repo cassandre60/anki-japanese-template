@@ -344,8 +344,8 @@ def main():
     check("Front: retrieval latency is measured and logged",
           "performance.now" in front and "elapsedMs" in front
           and "[Mature Word Mode] source=" in front)
-    check("Front: safety reveal cap bounds worst-case hidden time",
-          "setTimeout(reveal, 1200)" in front)
+    check("Front: reveal cap bounds worst-case hidden time",
+          "setTimeout(reveal, 400)" in front)
     check("Front: AnkiConnect calls fail fast when Anki is wedged (safe sentence fallback)",
           "AnkiConnect timeout" in front and ", 500)" in front)
     check("Front: temporary toast diagnostic removed (no TEMP-DIAG remnants)",
@@ -355,11 +355,12 @@ def main():
           and "Mature mode: " in front)
     check("Front: skips ALL retrieval on listening cards (no needless JS-API calls)",
           "isListening" in front)
-    check("Front: anti-flash visibility gate present",
-          'style="visibility: hidden;"' in front
+    check("Front: card is never hidden by default (a script error cannot blank it)",
+          'style="visibility: hidden;"' not in front
           and "container.style.visibility = 'visible'" in front)
-    check("Front: word-mode class applied to card wrapper",
-          "wrapper.classList.toggle('word-mode'" in front)
+    check("Front: word-mode AND listening-mode classes are set explicitly each card",
+          "wrapper.classList.toggle('word-mode'" in front
+          and "wrapper.classList.toggle('listening-mode'" in front)
     check("Front: retrieval failure falls back to sentence (try/catch + typed interval check)",
           "catch" in front and "typeof interval === 'number'" in front)
     check("CSS: word-mode display rules present",
