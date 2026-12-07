@@ -88,6 +88,8 @@ def build_html(funcs):
             "replay-link",
             '<a class="replay-button soundLink" href="#" onclick="return false;"></a>')),
         row("row-raw", wrapper("raw-sound", "[sound:word.mp3]")),
+        row("row-anki-play", wrapper("anki-play", "[anki:play:a:2]")),
+        row("row-bogus-anki-play", wrapper("bogus-anki-play", "[anki:play:]")),
         row("row-audio", wrapper(
             "audio-element", '<audio src="word.mp3"></audio>')),
         row("row-null", wrapper("null-text", "null")),
@@ -113,12 +115,14 @@ try {{
 report.probe = {{
   link: window.hasPlayableAudio(document.querySelector('[data-case="replay-link"] .raw-audio-source')),
   rawSound: window.hasPlayableAudio(document.querySelector('[data-case="raw-sound"] .raw-audio-source')),
+  ankiPlay: window.hasPlayableAudio(document.querySelector('[data-case="anki-play"] .raw-audio-source')),
   audioEl: window.hasPlayableAudio(document.querySelector('[data-case="audio-element"] .raw-audio-source')),
   nullText: window.hasPlayableAudio(document.querySelector('[data-case="null-text"] .raw-audio-source')),
   whitespace: window.hasPlayableAudio(document.querySelector('[data-case="whitespace"] .raw-audio-source')),
   empty: window.hasPlayableAudio(document.querySelector('[data-case="empty"] .raw-audio-source')),
   noSource: window.hasPlayableAudio(document.querySelector('[data-case="no-source"] .raw-audio-source')),
-  bogusSound: window.hasPlayableAudio(document.querySelector('[data-case="bogus-sound"] .raw-audio-source'))
+  bogusSound: window.hasPlayableAudio(document.querySelector('[data-case="bogus-sound"] .raw-audio-source')),
+  bogusAnkiPlay: window.hasPlayableAudio(document.querySelector('[data-case="bogus-anki-play"] .raw-audio-source'))
 }};
 window.initAudioButtons();
 report.kept = Array.from(document.querySelectorAll('.audio-btn-wrapper'))
@@ -174,12 +178,12 @@ def main():
     check("audio-gating probe ran without errors", True)
 
     probe = r["probe"]
-    for key in ("link", "rawSound", "audioEl"):
+    for key in ("link", "rawSound", "ankiPlay", "audioEl"):
         check(f"hasPlayableAudio: {key} is playable", probe[key] is True)
-    for key in ("nullText", "whitespace", "empty", "noSource", "bogusSound"):
+    for key in ("nullText", "whitespace", "empty", "noSource", "bogusSound", "bogusAnkiPlay"):
         check(f"hasPlayableAudio: {key} is NOT playable", probe[key] is False)
 
-    expected_kept = {"replay-link", "raw-sound", "audio-element", "mixed-real"}
+    expected_kept = {"replay-link", "raw-sound", "anki-play", "audio-element", "mixed-real"}
     check("buttons with playable audio survive",
           set(r["kept"]) == expected_kept, str(r["kept"]))
     check("sentinel/empty audio buttons are removed",
@@ -187,12 +191,13 @@ def main():
                 "no-source", "bogus-sound", "mixed-junk"} & set(r["kept"])),
           str(r["kept"]))
 
-    expected_rows = {"row-link", "row-raw", "row-audio", "row-mixed"}
+    expected_rows = {"row-link", "row-raw", "row-anki-play", "row-audio", "row-mixed"}
     check("rows with a surviving button stay",
           set(r["rows"]) == expected_rows, str(r["rows"]))
     check("rows left empty by gating are removed",
           not ({"row-null", "row-upper-null", "row-whitespace", "row-empty",
-                "row-no-source", "row-bogus-sound", "row-shell"} & set(r["rows"])),
+                "row-no-source", "row-bogus-sound", "row-bogus-anki-play",
+                "row-shell"} & set(r["rows"])),
           str(r["rows"]))
 
     print()

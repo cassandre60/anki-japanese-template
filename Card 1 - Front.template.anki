@@ -514,13 +514,15 @@
       const classicView = container.querySelector('.classic-listening-view');
 
       /* Usable audio = a playable reference, not merely a non-empty field.
-         Anki converts real [sound:...] tags into a native replay link
-         before this runs; Yomitan/Jidoujisho exports can leave sentinels
-         (`null`, `NULL`, padding whitespace, placeholder text) in an audio
-         field, which render as plain text. Treating any text as playable
-         would activate a dead listening button (and hide the sentence
-         front). Accept only a replay link, an <audio> element, or a
-         not-yet-converted [sound:...] tag. */
+         Anki renders a real [sound:...] tag as either a native replay
+         link or the placeholder token `[anki:play:q:N]` (the reviewer/
+         AnkiDroid then turns that token into a playable control).
+         Yomitan/Jidoujisho exports can leave sentinels (`null`, `NULL`,
+         padding whitespace, placeholder text) in an audio field, which
+         render as plain text. Treating any text as playable would
+         activate a dead listening button (and hide the sentence front).
+         Accept only a replay link, an <audio> element, a not-yet-
+         converted [sound:...] tag, or Anki's [anki:play:...] token. */
       const hasUsableAudio = (view) => {
         if (!view) return false;
         const src = view.querySelector('.raw-audio-source');
@@ -528,7 +530,7 @@
         if (src.querySelector(
           'a.replaybutton, .replaybutton, .replay-button, a.sound, .soundLink, audio'
         )) return true;
-        return /\[sound:[^\]]+\]/.test(src.textContent || '');
+        return /\[(?:sound|anki:play):[^\]]+\]/.test(src.textContent || '');
       };
 
       /* The tag view intentionally carries a stub replay link instead of the

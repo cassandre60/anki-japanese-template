@@ -428,9 +428,9 @@ def main():
     # 10a. Audio buttons are gated on playable CONTENT, not field presence.
     # A non-empty sentinel (`null`, whitespace, placeholder text) passes
     # `{{#Word Audio}}` but must never leave a dead button.
-    check("Back: audio buttons require a playable reference (replay link / [sound:])",
+    check("Back: audio buttons require a playable reference (replay link / [sound:] / [anki:play:])",
           "window.hasPlayableAudio = function" in back
-          and "/\\[sound:[^\\]]+\\]/" in back
+          and r"/\[(?:sound|anki:play):[^\]]+\]/" in back
           and "a.replaybutton" in back and "a.sound" in back
           and "window.initAudioButtons = function" in back
           and "window.initAudioButtons();" in back)
@@ -439,7 +439,7 @@ def main():
           and "row.querySelector('.circular-audio-btn')" in back)
     check("Front: usable audio requires a playable reference (not any text)",
           "const hasUsableAudio = (view)" in front
-          and "/\\[sound:[^\\]]+\\]/" in front
+          and r"/\[(?:sound|anki:play):[^\]]+\]/" in front
           and "a.replaybutton" in front and "a.sound" in front
           and "hasLink || hasText" not in front)
     check("Front: stub tag view is cross-checked against the classic view's real field",

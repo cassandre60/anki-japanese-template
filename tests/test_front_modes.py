@@ -77,10 +77,15 @@ CASES = [
     ("classic audio-only with whitespace audio field", True, "", None, "\u3000\u3000"),
     ("classic audio-only with replay link", True, "", None,
      '<a class="replay-button soundLink" href="#"></a>'),
+    # Anki renders a real [sound:...] field as the placeholder token
+    # [anki:play:a:N] (its clickable control is built afterwards), so the
+    # gating helpers must treat that token as playable audio.
+    ("classic audio-only with Anki [anki:play] placeholder", True, "", None, "[anki:play:a:0]"),
     ("normal card (glosses, no listening-view)", False, "", None, "[sound:test.mp3]"),
     ("word card (no audio on front)", False, "", None, "[sound:test.mp3]"),
     ("#listening tag with Sentence Audio", False, "listening", "[sound:sentence.mp3]", "[sound:test.mp3]"),
     ("#listening tag with Word Audio only", False, "listening", "[sound:word.mp3]", "[sound:test.mp3]"),
+    ("#listening tag with Anki [anki:play] placeholder audio", False, "listening", "[anki:play:a:1]", "[anki:play:a:0]"),
     ("#listening tag WITHOUT audio (Policy B fallback)", False, "listening", "", "[sound:test.mp3]"),
     ("non-listening tag (vocab tag with glosses)", False, "vocab n3", "[sound:x.mp3]", "[sound:test.mp3]"),
     # Exactly-one-button invariant: a pure #listening audio card renders BOTH
@@ -196,11 +201,12 @@ def main():
         check(f"{name}: resolver ran without errors", True)
 
         # A classic-view audio source is usable only when it is a real
-        # reference (raw [sound:...] tag or a native replay link), never a
-        # sentinel like `null` or padding whitespace.
+        # reference (raw [sound:...] tag, Anki's rendered [anki:play:a:N]
+        # placeholder, or a native replay link), never a sentinel like
+        # `null` or padding whitespace.
         classic_present = is_listening
         classic_usable = classic_present and (
-            bool(re.search(r"\[sound:[^\]]+\]", classic_audio))
+            bool(re.search(r"\[(?:sound|anki:play):[^\]]+\]", classic_audio))
             or "<a " in classic_audio
         )
         tag_requested = bool(tags_text and "listening" in tags_text)

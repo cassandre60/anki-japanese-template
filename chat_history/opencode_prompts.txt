@@ -2733,3 +2733,9 @@ just inspect the furigana code and make it clean so this never happens again, no
 
 solved!!(mark as such)
 push  sync etc,   closing session after
+
+---
+
+you (or anotheragents) broke the keyboard shortcutsinsie thetemplate, in fact  you broke all buttons
+---
+i suspect the last pr solving the furigana issue  did this, just analyze its code, no need for more uselss seteps like you are doing, just solve it, no  more  BS

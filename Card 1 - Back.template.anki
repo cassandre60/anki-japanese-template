@@ -508,14 +508,15 @@
        is non-empty. Yomitan/Jidoujisho exports can leave sentinels such as
        `null`, `NULL`, padding whitespace, or placeholder text in an audio
        field; those pass the conditional and render a dead 言葉/文 button.
-       Anki turns real [sound:...] tags into a native replay link before this
-       runs, so require an actual playable reference and drop the rest. */
+       Anki renders a real [sound:...] tag as a native replay link or the
+       placeholder token `[anki:play:a:N]` (turned into a playable control
+       by the reviewer/AnkiDroid), so accept either and drop the rest. */
     window.hasPlayableAudio = function(source) {
         if (!source) return false;
         if (source.querySelector(
           'a.replaybutton, .replaybutton, .replay-button, a.sound, .soundLink, audio'
         )) return true;
-        return /\[sound:[^\]]+\]/.test(source.textContent || '');
+        return /\[(?:sound|anki:play):[^\]]+\]/.test(source.textContent || '');
     };
 
     window.initAudioButtons = function() {
