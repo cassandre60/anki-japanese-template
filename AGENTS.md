@@ -124,3 +124,23 @@ badges or verbose labels · vanilla scoped JS resilient to WebView DOM re-use.
 `tests/` (compactor + templates + front_modes + mature_content + layout +
 readability + cloze_fallback + sample_apkg) · `docs/adr/` · `chat_history/` ·
 `samples/` (committed release fixtures) · `dist/` + `backups/` (gitignored).
+
+## Lessons Learned
+
+- [2026-12-07, OpenCode] Anki does not put a replay link in the card DOM for
+  a real `[sound:...]` field: its renderer emits the placeholder token
+  `[anki:play:a:N]` (`a` = audio index) and the clickable control is created
+  only after the template scripts run. Any template predicate that decides
+  "is there playable audio" must accept that token. Verified by: inspecting
+  `card.render_output()` for note `1749585065794` in QtWebEngine 6.11 — the
+  gate added in v1.8.85 removed every real audio button (back) and rejected
+  the listening view (front) until fixed in v1.8.88.
+- [2026-12-07, OpenCode] Template JS that branches on renderer-produced DOM
+  must be tested against the renderer's real output, never a hand-written
+  fixture of the assumed shape: the v1.8.85 audio gate shipped with green
+  tests (`[sound:...]` + replay-link fixtures) while deleting all real audio
+  buttons. Verified by: fail-to-pass regression tests now pin
+  `[anki:play:a:N]` (kept) and `[anki:play:]` (rejected) in
+  `tests/test_audio_gating.py` and `tests/test_front_modes.py`. Decision: a
+  committed real-render fixture / CI live render was declined (stale-fixture
+  risk vs. CI dependency cost) — the token cases are the standing guard.
