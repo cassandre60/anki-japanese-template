@@ -82,6 +82,20 @@ python3 sync_to_anki.py    # snapshots live state to backups/, then pushes Front
 
 **Option 3 — Manual:** paste `Card 1 - Front.template.anki`, `Card 1 - Back.template.anki`, and `Card 1 - Style.css` into the card template editor (**Tools → Manage Note Types → Cards**).
 
+**One-time: hide Anki's own flag/mark chrome on the front.** Anki draws its
+`#_flag` / `#_mark` glyphs *before* a card's stylesheet is applied, so a
+flagged card briefly flashes its red flag before the template CSS (which
+hides it on the front) lands. The race can only be closed from reviewer
+scope, which lives in the collection, not the note type. Run this once in
+**Tools → Debug Console** (`Ctrl+Shift+;`), then restart Anki:
+
+```python
+mw.col.set_config("reviewExtra", "<style>:not(:has(.back-card)) #_flag,:not(:has(.back-card)) #_mark{display:none!important}</style>")
+```
+
+Reviewer and Browse previewer both include `reviewExtra`, so the flash is
+gone everywhere; the back card keeps its flag/mark as before.
+
 ---
 
 ## 🛠️ Project Structure

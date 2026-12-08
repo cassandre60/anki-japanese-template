@@ -144,3 +144,14 @@ readability + cloze_fallback + sample_apkg) · `docs/adr/` · `chat_history/` ·
   `tests/test_audio_gating.py` and `tests/test_front_modes.py`. Decision: a
   committed real-render fixture / CI live render was declined (stale-fixture
   risk vs. CI dependency cost) — the token cases are the standing guard.
+- [2026-12-08, OpenCode] Anki renders its own `#_flag` / `#_mark` chrome
+  outside `#qa` and un-hides it (`_drawFlag`) before the async card HTML —
+  which carries the note type CSS — is injected. Hiding the front's flag
+  from the card CSS therefore leaves a first-paint race (a flagged card
+  flashes its red flag). The race can only be closed from reviewer scope:
+  the collection's `reviewExtra` (inserted at reviewer/previewer init, before
+  any card). AnkiConnect has no config action, so `sync_to_anki.py` cannot
+  set it; README Installation documents the one-time Debug Console line.
+  Verified by: Anki's exact reviewer document in QtWebEngine 6.11 — flag
+  `display:block` before the card CSS, `none` after; with the `reviewExtra`
+  rule present from init it is `none` before, on, and after the card.
