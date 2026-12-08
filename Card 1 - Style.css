@@ -4,7 +4,7 @@
  * (Tokyo Night Dark / Aki Paper Light)
  *
  * Source & documentation: https://github.com/cassandre60/anki-japanese-template
- * Version: v1.8.88 — auto-bumped by finish.sh; matches the GitHub release tag
+ * Version: v1.8.89 — auto-bumped by finish.sh; matches the GitHub release tag
  *
  * Front = pure retrieval surface (sentence / word / audio only).
  * Back = strong hierarchy: target → reading → meaning → context →
@@ -487,6 +487,28 @@
        One base clamp for all screens (vmin respects height too), plus a
        smaller override in the mobile block (section 13) for phones.
     ============================================================================== */
+
+/* 5a. FRONT ANTI-FLASH GATE (sentence vs mature word mode).
+   The front's mode (sentence / mature word mode / listening) is decided by
+   an async AnkiConnect lookup, so a container painted by default shows the
+   sentence first and then visibly swaps to the bare word (~30ms later) on
+   mature cards — reported as "I see the whole sentence for a fraction of a
+   second and then only 外国". The container paints only once the mode is
+   decided.
+   This is NOT the old blank-front failure: the keyframe is a JS-independent
+   net that reveals the card at a bounded 400ms even if the card script dies
+   or is throttled, so a blank front is impossible. The script's own
+   `reveal()` normally fires far sooner (~25-60ms). Scoped to the front
+   (`.back-card` is the back wrapper). */
+.card-wrapper:not(.back-card) > .card-container {
+  visibility: hidden;
+  animation: front-reveal-gate 0s 400ms forwards;
+}
+
+@keyframes front-reveal-gate {
+  to { visibility: visible; }
+}
+
 .sentence-display,
 .front-word-display {
   font-family: var(--font-japanese-serif);

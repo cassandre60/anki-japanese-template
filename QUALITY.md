@@ -58,11 +58,16 @@ mechanically verified*. Code implements; tests enforce.
   AnkiConnect call before any fetch); if ambiguity remains, retrieval
   fails safely to the sentence front. It never picks candidate 0
   blindly.
-- Any retrieval failure degrades to the sentence front. The front is NOT
-  hidden by default: it is painted from the first frame, so no script
-  error, slow async call or throttled timer can blank it. JS only
-  enhances (listening button, mature word mode); `reveal()` remains a
-  no-op safety belt with a bounded cap.
+- Any retrieval failure degrades to the sentence front. **The front is
+  never both modes and never flashes one before the other**: the container
+  is hidden by CSS until the async mode decision (sentence / mature word
+  mode / listening) is applied, and a **JS-independent CSS keyframe reveals
+  it at a bounded 400ms**, so a script error, slow async call or throttled
+  timer can never leave a blank front. `reveal()` (called after the decision
+  and on every exit path) is the fast path (~25-60ms); the keyframe is the
+  guarantee. Scoped to the front (`.card-wrapper:not(.back-card)`), so the
+  back card is unaffected. A mature card must never paint the sentence first
+  and then swap to the bare word.
 - Cloze rebuild fires only when Sentence lacks `<b>`/`<strong>` **and** the
   full prefix/body/suffix trio is non-empty. A fuller sentence that already
   contains the trio is never replaced by a cloze fragment of itself

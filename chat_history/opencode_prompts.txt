@@ -2739,3 +2739,12 @@ push  sync etc,   closing session after
 you (or anotheragents) broke the keyboard shortcutsinsie thetemplate, in fact  you broke all buttons
 ---
 i suspect the last pr solving the furigana issue  did this, just analyze its code, no need for more uselss seteps like you are doing, just solve it, no  more  BS
+
+---
+
+you  or  some other agents keep breaking the template
+now i have this beaviour:
+for 外国 Card ID	1729075329042
+i see the whoole sentence for  a  fraction of second and then it disspears and then only 外国 on the front card
+it should be either one NEVER both
+wtf is going on

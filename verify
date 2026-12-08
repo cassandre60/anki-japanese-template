@@ -30,6 +30,8 @@ echo "==> verify: front-mode resolver behavior (listening semantics)"
 python3 tests/test_front_modes.py
 echo "==> verify: audio-button gating (no dead buttons for null/empty audio; headless Chrome)"
 python3 tests/test_audio_gating.py
+echo "==> verify: front anti-flash gate (no sentence flash before word mode; no blank front)"
+python3 tests/test_front_flash.py
 echo "==> verify: cloze-fallback sentence preservation (headless Chrome, skipped gracefully without Chrome)"
 python3 tests/test_cloze_fallback.py
 echo "==> verify: sample-deck fixture contract + headless apkg builder (ADR 007)"

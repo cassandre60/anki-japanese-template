@@ -38,12 +38,14 @@
           front.
          - Front sentence sizing: pure CSS (base clamp + smaller phone
            override in the stylesheet's mobile block). No JS involved.
-         - Front reveal is deterministic and safe: the card is NOT
-           hidden by default, so no script error, slow async call or
-           throttled timer can ever blank it. JS only enhances (listening
-           button, mature word mode); the sentence front is painted from
-           the first frame. R shortcut is Anki-owned; the template's
-           custom shortcuts are Z/X/C only.
+         - Front reveal is deterministic and safe: the container is hidden
+           by CSS only until the mode is decided, and a JS-independent
+           keyframe reveals it at a bounded 400ms even if this script dies.
+           So no script error, slow async call or throttled timer can leave
+           a blank front, and a mature card never flashes the sentence
+           before swapping to the bare word. JS only enhances (listening
+           button, mature word mode). R shortcut is Anki-owned; the
+           template's custom shortcuts are Z/X/C only.
 
          Minimalism (PRODUCT.md): the front shows NO other UI — no tags,
          no badges, no metadata, no labels, NO AUDIO on normal cards.
@@ -359,12 +361,12 @@
       const isMobile = /Android|iPhone|iPad|iPod/i.test(
         (typeof navigator !== 'undefined' && navigator.userAgent) || '');
 
-      /* Reveal safety belt. The card-container is NOT hidden by default
-         (see the markup), so the sentence front is painted from the
-         first frame and a failed/throttled script can never blank it.
-         These calls are a no-op belt for any client that injects the
-         container hidden; mobile skips retrieval entirely. The bounded
-         cap stays far below any perceivable delay. */
+      /* Reveal belt. The container starts hidden (stylesheet §5a) so the
+         sentence never paints before a mature word-mode swap. CSS reveals
+         it at a bounded 400ms regardless of script health; these calls make
+         the common path fast (decision is ~25-60ms) and are also a belt for
+         clients that inject the container visible. Mobile skips retrieval
+         entirely, so it reveals at once. */
       const reveal = () => {
         container.style.visibility = 'visible';
       };

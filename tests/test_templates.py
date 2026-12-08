@@ -355,7 +355,12 @@ def main():
           and "Mature mode: " in front)
     check("Front: skips ALL retrieval on listening cards (no needless JS-API calls)",
           "isListening" in front)
-    check("Front: card is never hidden by default (a script error cannot blank it)",
+    check("Front: anti-flash gate hides the container until the mode is decided",
+          re.search(r"\.card-wrapper:not\(\.back-card\)\s*>\s*\.card-container\s*\{[^}]*visibility:\s*hidden", css) is not None)
+    check("Front: CSS-only bounded reveal prevents a permanently blank front",
+          "@keyframes front-reveal-gate" in css
+          and re.search(r"animation:\s*front-reveal-gate\s+0s\s+400ms\s+forwards", css) is not None)
+    check("Front: markup carries no inline hidden style; script reveals after the decision",
           'style="visibility: hidden;"' not in front
           and "container.style.visibility = 'visible'" in front)
     check("Front: word-mode AND listening-mode classes are set explicitly each card",
