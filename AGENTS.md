@@ -155,3 +155,6 @@ readability + cloze_fallback + sample_apkg) · `docs/adr/` · `chat_history/` ·
   Verified by: Anki's exact reviewer document in QtWebEngine 6.11 — flag
   `display:block` before the card CSS, `none` after; with the `reviewExtra`
   rule present from init it is `none` before, on, and after the card.
+  Applied to the local `User 1` collection on 2026-12-08 (written with
+  Anki's own library while Anki was closed) and confirmed by the user on
+  flagged card 1729075329042 — no front flag flash, back keeps its flag.

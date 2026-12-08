@@ -2748,3 +2748,78 @@ for 外国 Card ID	1729075329042
 i see the whoole sentence for  a  fraction of second and then it disspears and then only 外国 on the front card
 it should be either one NEVER both
 wtf is going on
+
+---
+
+did you break  my front card ? it now no longer renders in anki(if not just say so it could be another agent)
+
+---
+
+ok sorry continue
+
+---
+
+sync it so i can test
+
+---
+
+it still moves a few pixels, here is proof[Image 1] [Image 2]
+
+---
+
+???what addon
+
+---
+
+inver said yes
+
+---
+
+no
+just instpect the furigan code and  make it clean so this nver happens gaain, no needd for all thismachineary
+
+---
+
+close  session?
+
+---
+
+everything seems  fixed  now, what hapened? who borke it and how and why
+
+---
+
+hmm can do that, but why since everything works now? and also, will   itkeepit custom css look or look like a basic  button  served by anki  ?
+
+---
+
+if thre is only upside (now in futurte) go, ifnot stop here
+
+---
+
+all done?(syncedpushed etc) close session?
+
+---
+
+fix those loose ends before i close
+
+---
+
+better but something  still flashes(like anki flag feature) not the whole sentence
+
+---
+
+its is a red flag
+
+---
+
+still same issue
+
+---
+
+you do the debug not me
+
+---
+
+seems to work!(mark  it as such)
+push etc
+tidy things  to close  this session
