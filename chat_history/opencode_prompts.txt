@@ -2823,3 +2823,7 @@ you do the debug not me
 seems to work!(mark  it as such)
 push etc
 tidy things  to close  this session
+
+---
+
+can you investigate this: if i press control(Ctrl) in anki card viewer while selcting text in card, furigan get displayed automatically so then if press Ctrl+C , i copy the text but also the furigana with it. is there a way to get the furigna not copied/not show up when i press Ctrl + C ? investigate — approved fix: both, but fields must remain editable

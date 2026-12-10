@@ -131,6 +131,19 @@ mechanically verified*. Code implements; tests enforce.
   click can never do something its key does not. The hint bar never binds
   `R`; the hints stay visually quiet at rest and take the accent on
   hover/focus.
+- Copying from the back card never carries furigana into the clipboard,
+  and hidden sentence readings never paint inside a selection. The
+  `{{edit:...}}` fields stay editable (the handler intercepts the `copy`
+  event only): one idempotent capture-phase listener strips `rt`/`rtc`
+  from the cloned selection inside `.card-wrapper.back-card` — plain
+  text via the clone's `innerText` (block newlines preserved) plus
+  cleaned HTML — while no-`rt`, outside-card, and reading-only
+  selections keep the native copy path. Scoped
+  `.sentence-japanese rt::selection` rules keep an unrevealed reading
+  transparent under selection; hover/focus-within and
+  `.furigana-mode` readings repaint normally. (`user-select:none` on
+  `rt` is not a substitute: Chromium ignores it inside the editable
+  fields, and `color: transparent` never affects the clipboard.)
 - Muted text (`--text-muted`) meets WCAG AA (≥4.5:1) against the card
   surface in both themes. Quiet chrome never re-introduces contrast loss
   through an opacity multiplier; the hint bar and source footer are fully

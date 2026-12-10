@@ -4,7 +4,7 @@
  * (Tokyo Night Dark / Aki Paper Light)
  *
  * Source & documentation: https://github.com/cassandre60/anki-japanese-template
- * Version: v1.8.89 — auto-bumped by finish.sh; matches the GitHub release tag
+ * Version: v1.8.90 — auto-bumped by finish.sh; matches the GitHub release tag
  *
  * Front = pure retrieval surface (sentence / word / audio only).
  * Back = strong hierarchy: target → reading → meaning → context →
@@ -2007,6 +2007,25 @@ ruby:focus-within rt {
 ::selection {
   background: var(--accent-soft);
   color: var(--text-primary);
+}
+
+/* Hidden sentence furigana must not paint as selected text: the global
+   `::selection` color above overrides the rt's at-rest `color: transparent`
+   (§9), so a dragged selection flashed every reading inside the highlight.
+   An unrevealed reading stays fully transparent under selection; the two
+   reveal states repaint it like at-rest revealed text (hover/focus-within
+   on its own ruby, or full-card furigana-mode). The hero rt is always
+   visible and needs no rule; out-of-flow rt stays opacity:0 regardless. */
+.sentence-japanese rt::selection {
+  color: transparent;
+  background-color: transparent;
+}
+
+.sentence-japanese ruby:hover rt::selection,
+.sentence-japanese ruby:focus-within rt::selection,
+.card-wrapper.furigana-mode .sentence-japanese rt::selection {
+  color: var(--accent-color);
+  background-color: var(--accent-soft);
 }
 
 ::-moz-selection {

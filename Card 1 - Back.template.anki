@@ -749,6 +749,56 @@
       }
     };
 
+    /* --- CLEAN COPY (furigana is annotation, never clipboard text) ---
+       The edit:-filtered fields are contentEditable in the reviewer, where
+       Chromium ignores `user-select:none` on `rt` — so Ctrl+C pasted the
+       readings interleaved with the base text. One capture-phase `copy`
+       listener fixes the clipboard payload only (fields stay editable):
+       when the selection is inside the back card and its clone contains
+       `rt`/`rtc`, strip them and supply plain + HTML flavors ourselves.
+       Plain text comes from the attached clone's `innerText` so block
+       newlines survive. No-`rt` selections, outside-card selections, and
+       reading-only selections (whose clone carries no `rt` element) keep
+       the native copy path untouched; any failure falls back the same way.
+       Exactly ONE listener ever: re-registering the stable handler
+       reference on every card prevents stacking under DOM re-use. */
+    window.initRubyCleanCopy = function() {
+      var wrapper = document.querySelector('.card-wrapper.back-card');
+      if (!wrapper) return;
+      var copyHandler = function(e) {
+        try {
+          if (!e.clipboardData) return;
+          var sel = window.getSelection();
+          if (!sel || sel.isCollapsed || !sel.rangeCount) return;
+          var anchorEl = sel.anchorNode
+            && (sel.anchorNode.nodeType === 1 ? sel.anchorNode : sel.anchorNode.parentElement);
+          if (!anchorEl || !anchorEl.closest
+              || !anchorEl.closest('.card-wrapper.back-card')) return;
+          var frag = sel.getRangeAt(0).cloneContents();
+          var probe = document.createElement('div');
+          probe.appendChild(frag);
+          if (!probe.querySelector('rt, rtc')) return;
+          probe.querySelectorAll('rt, rtc').forEach(function(n) { n.remove(); });
+          var holder = document.createElement('div');
+          holder.style.cssText =
+            'position:fixed;left:-99999px;top:0;width:800px;opacity:0;pointer-events:none;';
+          holder.appendChild(probe);
+          document.body.appendChild(holder);
+          var text = '';
+          try { text = holder.innerText || ''; } finally { holder.remove(); }
+          if (!text.trim()) return;
+          e.preventDefault();
+          e.clipboardData.setData('text/plain', text);
+          e.clipboardData.setData('text/html', probe.innerHTML || '');
+        } catch (err) { /* native copy untouched on any failure */ }
+      };
+      if (window.__cardRubyCopyHandler) {
+        document.removeEventListener('copy', window.__cardRubyCopyHandler, true);
+      }
+      window.__cardRubyCopyHandler = copyHandler;
+      document.addEventListener('copy', copyHandler, true);
+    };
+
     /* --- LONG-HERO STACKING (2+ line Expression) ---
        Measures rendered .word-display line rects; when the hero wraps,
        .is-long moves side meta below the word (same stacked pattern as
@@ -851,6 +901,7 @@
     window.initAudioButtons();
     window.initSecondarySection();
     window.initCardShortcuts();
+    window.initRubyCleanCopy();
     window.initPitchAccents();
     window.initHeroStacking();
 

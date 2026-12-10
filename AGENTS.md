@@ -144,6 +144,14 @@ readability + cloze_fallback + sample_apkg) · `docs/adr/` · `chat_history/` ·
   `tests/test_audio_gating.py` and `tests/test_front_modes.py`. Decision: a
   committed real-render fixture / CI live render was declined (stale-fixture
   risk vs. CI dependency cost) — the token cases are the standing guard.
+- [2026-12-10, OpenCode] Anki's template parser scans `<script>` text too:
+  a literal `{{...}}` inside a JS comment is parsed as a field reference
+  and `sync_to_anki.py` fails with `Field '...' not found` (a
+  `{{edit:...}}` comment example in the clean-copy handler, caught live
+  at sync after `./verify` passed). Template scripts must contain no
+  mustache references except the special `{{Type}}`; guarded by
+  `tests/test_copy_furigana.py`. Verified by: Anki-Connect sync error on
+  the v1.8.90 attempt, then clean sync after rewording the comment.
 - [2026-12-08, OpenCode] Anki renders its own `#_flag` / `#_mark` chrome
   outside `#qa` and un-hides it (`_drawFlag`) before the async card HTML —
   which carries the note type CSS — is injected. Hiding the front's flag
