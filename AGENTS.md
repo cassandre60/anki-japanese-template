@@ -166,3 +166,12 @@ readability + cloze_fallback + sample_apkg) · `docs/adr/` · `chat_history/` ·
   Applied to the local `User 1` collection on 2026-12-08 (written with
   Anki's own library while Anki was closed) and confirmed by the user on
   flagged card 1729075329042 — no front flag flash, back keeps its flag.
+- [2026-12-11, OpenCode] Wide-card (§17b) top-padding compensation lived
+  only on `.word-display` and the hero grid hugs a center word, so
+  wordless backs (sentence-only cards: no Expression/furigana/Word
+  Audio) rendered a lone audio button flush at the top border and off
+  center, with doubled separators (no definition between the pair) and
+  inert X/C hints. Wordless layouts need explicit fallbacks; verified
+  by fail-to-pass probes in `tests/test_layout.py` (wordless wide +
+  mobile geometry) and `tests/test_shortcut_clicks.py` (hint gating)
+  built from card 1770666360374's real field shape.

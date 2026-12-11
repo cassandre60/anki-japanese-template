@@ -59,7 +59,7 @@ def load_functions():
     funcs = {}
     missing = []
     for name in ("toggleMore", "showTagsBar", "hideTagsBar", "expandDefinition", "applyShortcut",
-                 "initCardShortcuts"):
+                 "initCardShortcuts", "initShortcutHints"):
         m = re.search(r"window\.%s = function.*?^\s{4}\};" % name, back, re.S | re.M)
         if not m:
             missing.append(name)
@@ -79,7 +79,8 @@ def load_hint_markup():
     return m.group(0)
 
 
-def build_html(funcs, hints, with_translation=True, with_more=True):
+def build_html(funcs, hints, with_translation=True, with_more=True,
+               with_definition=True, with_ruby=True):
     translation = (
         '<div class="translation-box" role="button" tabindex="0" aria-expanded="false">'
         '<div class="translation-hint">訳 ▾</div>'
@@ -98,10 +99,19 @@ def build_html(funcs, hints, with_translation=True, with_more=True):
         '<div class="tags-pills"></div>'
         '</div>'
     ) if with_more else ""
+    sentence = (
+        '<div class="sentence-display">心を澄ませて、<ruby>音楽<rt>おんがく</rt></ruby>を聴く。</div>'
+        if with_ruby else
+        '<div class="sentence-display">心を澄ませて、音楽を聴く。</div>'
+    )
+    definition = (
+        '<div class="definition-box primary-definition">Short definition.</div>'
+        if with_definition else ""
+    )
     return f"""<!doctype html><html><head><meta charset="utf-8"></head><body>
 <div id="qa"><div class="card-wrapper back-card"><div class="card-container">
-<div class="sentence-display">心を澄ませて、<ruby>音楽<rt>おんがく</rt></ruby>を聴く。</div>
-<div class="definition-box primary-definition">Short definition.</div>
+{sentence}
+{definition}
 {translation}
 {more}
 {hints}
@@ -140,7 +150,11 @@ function state() {{
     tagsVisible: !!(tagsBar && !tagsBar.hidden),
     tagsBarInWrapper: !!(tagsBar && tagsBar.closest('.card-wrapper.back-card')),
     notOnBody: !document.body.querySelector(':scope > .tags-bar'),
-    tagsBarCount: document.querySelectorAll('.tags-bar').length
+    tagsBarCount: document.querySelectorAll('.tags-bar').length,
+    hints: Array.prototype.map.call(
+      document.querySelectorAll('.shortcut-item'),
+      function(el) {{ return el.getAttribute('data-shortcut'); }}),
+    hintsBar: !!document.querySelector('.shortcut-hints')
   }};
 }}
 try {{
@@ -150,7 +164,9 @@ try {{
 {funcs['expandDefinition']}
 {funcs['applyShortcut']}
 {funcs['initCardShortcuts']}
+{funcs.get('initShortcutHints', '')}
 window.initCardShortcuts();
+if (window.initShortcutHints) window.initShortcutHints();
 
 /* 1. Z hint: toggles furigana on, then off. */
 report.zClick = tap('.shortcut-item[data-shortcut="z"]');
@@ -159,10 +175,12 @@ tap('.shortcut-item[data-shortcut="z"]');
 report.zOff = state().furigana;
 
 /* 4. Click landing on the inner <kbd> applies too (closest delegation). */
-var kbd = hintEl('z').querySelector('kbd');
-kbd.click();
-report.kbdClick = state().furigana;
-tap('.shortcut-item[data-shortcut="z"]');
+var zHint = hintEl('z');
+if (zHint) {{
+  zHint.querySelector('kbd').click();
+  report.kbdClick = state().furigana;
+  tap('.shortcut-item[data-shortcut="z"]');
+}}
 
 /* 2. X hint: reveals then hides the translation, aria stays in sync. */
 tap('.shortcut-item[data-shortcut="x"]');
@@ -340,6 +358,26 @@ def main():
               r.get("xOn", {}).get("translation") is None, json.dumps(r))
         check("bare card: C click leaves More untouched",
               r.get("cOn", {}).get("moreOpen") is None, json.dumps(r))
+        # Dead hints must not render as controls (card 1770666360374: no
+        # Translation -> the X hint applied nothing). Z keeps a target
+        # (sentence ruby) and C keeps one (the definition), X loses both.
+        check("bare card: hint gating drops only the dead X hint",
+              r.get("xOn", {}).get("hints") == ["z", "c"],
+              json.dumps(r.get("xOn", {}).get("hints")))
+
+    # Nothing to act on at all (no translation, More, definition, or
+    # revealable furigana): the whole hint bar must disappear, not render
+    # three inert buttons.
+    r = render(build_html(funcs, hints, with_translation=False, with_more=False,
+                          with_definition=False, with_ruby=False))
+    check("targetless card: probe returned", r is not None)
+    if r:
+        check("targetless card: probe ran without errors",
+              "err" not in r, r.get("err", ""))
+        check("targetless card: all hints gated out and the bar removed",
+              r.get("xOn", {}).get("hints") == []
+              and r.get("xOn", {}).get("hintsBar") is False,
+              json.dumps(r.get("xOn", {})))
 
     print()
     print(f"{PASS} passed, {FAIL} failed")

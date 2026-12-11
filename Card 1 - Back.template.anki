@@ -664,6 +664,40 @@
       } catch (e) { /* keep default rendering */ }
     };
 
+    /* --- SHORTCUT HINT GATING (no dead affordances) ---
+       The hint bar is unconditional markup, but each hint is a control:
+       a hint whose action has no target on this card (X with no
+       translation, C with no More/definition, Z with no revealable
+       reading) must not render as a button that silently does nothing.
+       Runs AFTER initSecondarySection (which removes empty translation
+       boxes and the More toggle) and prepareDefinitionBoxes (which
+       removes blank definitions), so the targets judged here are the
+       live ones. Idempotent for WebView DOM re-use. */
+    window.initShortcutHints = function() {
+      try {
+        var wrapper = document.querySelector('.card-wrapper.back-card');
+        if (!wrapper) return;
+        var bar = wrapper.querySelector('.shortcut-hints');
+        if (!bar) return;
+        var hasFuriganaTarget = Array.prototype.some.call(
+          wrapper.querySelectorAll('rt'), function(rt) {
+            /* Hero readings are always visible (native ruby) — Z only
+               reveals readings elsewhere (sentence/definition/notes). */
+            return !rt.closest('.word-display');
+          });
+        var keep = {
+          z: hasFuriganaTarget,
+          x: !!wrapper.querySelector('.translation-box, .revealed-static'),
+          c: !!wrapper.querySelector('.more-toggle, .primary-definition')
+        };
+        bar.querySelectorAll('.shortcut-item').forEach(function(item) {
+          var key = (item.getAttribute('data-shortcut') || '').toLowerCase();
+          if (key in keep && !keep[key]) item.remove();
+        });
+        if (!bar.querySelector('.shortcut-item')) bar.remove();
+      } catch (e) { /* keep the default hints */ }
+    };
+
     /* --- KEYBOARD SHORTCUTS + CLICKABLE HINT BAR ---
        One action table, two triggers: the keydown listener and the
        `.shortcut-item` hint buttons both call applyShortcut, so a click can
@@ -900,6 +934,7 @@
     window.renderFrequencyIndicator();
     window.initAudioButtons();
     window.initSecondarySection();
+    window.initShortcutHints();
     window.initCardShortcuts();
     window.initRubyCleanCopy();
     window.initPitchAccents();
