@@ -184,6 +184,52 @@ FRONT_LISTENING = """<!doctype html><html><head><meta charset="utf-8">
 </div></div>
 </body></html>"""
 
+# Wordless back shape (real card 1770666360374): Sentence + Sentence Audio +
+# Picture only — Expression/furigana empty (no .word-display), Word Audio
+# empty (left hero cell bare), no Definition (the two template separators
+# render adjacent). Wide layouts reclaim top padding assuming the hero
+# word's own padding fronts it, and the 3-column hero hugs a center word —
+# with neither, the lone right button sat flush at the top border and one
+# button-width right of center, under a doubled separator.
+WORDLESS_BACK = """<!doctype html><html><head><meta charset="utf-8">
+<style>
+html,body{margin:0;padding:0;}
+</style>
+<style>
+__CSS__
+</style></head><body>
+<div class="card back-card">
+<div class="card-wrapper back-card">
+  <div class="card-container">
+    <div class="scenic-band"></div>
+    <div class="card-content">
+    <div class="hero-header">
+      <div class="hero-side hero-side-left">
+        <div class="audio-row"></div>
+      </div>
+      <div class="hero-word-wrap"></div>
+      <div class="hero-side hero-side-right">
+        <div class="audio-row">
+          <span class="audio-btn-wrapper">
+            <button type="button" class="circular-audio-btn small-audio-btn"><span class="audio-btn-content"><span class="audio-btn-label">文</span></span></button>
+            <span class="raw-audio-source"><a class="replay-button" href="#">replay</a></span>
+          </span>
+        </div>
+      </div>
+    </div>
+    <div class="card-separator" aria-hidden="true"><span class="sep-motif"></span></div>
+    <div class="card-separator" aria-hidden="true"><span class="sep-motif"></span></div>
+    <div class="context-grid">
+      <div class="context-main">
+        <div class="sentence-japanese" id="sentence"><ruby>子<rt>こ</rt></ruby>が<ruby>親<rt>おや</rt></ruby>の<ruby>足<rt>あし</rt></ruby>を<ruby>引<rt>ひ</rt></ruby>くなど<br>あってはならない</div>
+      </div>
+    </div>
+    </div>
+  </div>
+</div>
+</div>
+</body></html>"""
+
 
 # ---------------------------------------------------------------- probing JS
 PROBE = """(() => {
@@ -315,6 +361,28 @@ PROBE = """(() => {
   const ctxPicBox = document.querySelector('.context-picture');
   if (ctxGrid && ctxPicBox) {
     r.picTopOff = ctxPicBox.getBoundingClientRect().top - ctxGrid.getBoundingClientRect().top;
+  }
+  // Wordless-card geometry (card 1770666360374 regression): with no
+  // .word-display, a lone hero audio button must clear the container's
+  // top border and sit on the container's horizontal center, and the two
+  // definition-less separators must collapse to one visible motif.
+  const backContainer = document.querySelector('.back-card .card-container');
+  if (backContainer) {
+    r.containerPadTop = parseFloat(getComputedStyle(backContainer).paddingTop) || 0;
+  }
+  const loneBtn = document.querySelector('.hero-side-right .circular-audio-btn');
+  if (loneBtn && !document.querySelector('.word-display') && backContainer) {
+    const bb = loneBtn.getBoundingClientRect();
+    const cb = backContainer.getBoundingClientRect();
+    r.btnCenterOff = Math.abs((bb.left + bb.width / 2) - (cb.left + cb.width / 2));
+    r.btnTopOff = bb.top - cb.top
+      - (parseFloat(getComputedStyle(backContainer).borderTopWidth) || 0);
+  }
+  const seps = [...document.querySelectorAll('.card-separator')];
+  if (seps.length) {
+    r.visibleSepCount = seps.filter((s) =>
+      getComputedStyle(s).display !== 'none'
+      && s.getBoundingClientRect().height > 0).length;
   }
   return r;
 })()"""
@@ -868,6 +936,29 @@ def main():
         check("desktop back: shortcut hints visible",
               back.get("hintsDisplay", "none") != "none",
               f"display={back.get('hintsDisplay')}")
+
+    # ---- Wordless back (card 1770666360374 shape, wide + mobile) ----
+    wordless = render(WORDLESS_BACK.replace("__CSS__", css), 1440, 900)
+    check("wordless back (wide): probe returned", wordless is not None)
+    if wordless:
+        check("wordless back (wide): lone audio button clears the top border (>= 8px)",
+              wordless.get("btnTopOff", 0) >= 8,
+              f"btnTopOff={wordless.get('btnTopOff', 0):.1f}px padTop={wordless.get('containerPadTop', 0):.1f}px")
+        check("wordless back (wide): lone audio button centered (off-center <= 8px)",
+              wordless.get("btnCenterOff", 999) <= 8,
+              f"off={wordless.get('btnCenterOff', 999):.1f}px")
+        check("wordless back: adjacent separators collapse to one visible motif",
+              wordless.get("visibleSepCount") == 1,
+              f"visible={wordless.get('visibleSepCount')}")
+        check("wordless back (wide): no horizontal overflow", not wordless["hOverflow"])
+
+    wordless_mob = render(WORDLESS_BACK.replace("__CSS__", css), 412, 892)
+    check("wordless back (mobile): probe returned", wordless_mob is not None)
+    if wordless_mob:
+        check("wordless back (mobile): lone audio button centered (off-center <= 8px)",
+              wordless_mob.get("btnCenterOff", 999) <= 8,
+              f"off={wordless_mob.get('btnCenterOff', 999):.1f}px")
+        check("wordless back (mobile): no horizontal overflow", not wordless_mob["hOverflow"])
 
     # ---- Back card without picture (single column) ----
     nopic_html = re.sub(r'<div class="context-picture">[\s\S]*?</div>\s*</div>', '</div>', BACK_CARD)

@@ -671,6 +671,22 @@
   margin: 0;
 }
 
+/* Wordless hero (no .word-display — sentence-only cards with no mined
+   Expression/furigana): the 3-column hug-the-word placement has no word
+   to hug, so a lone populated side (e.g. only Sentence Audio mined, no
+   Word Audio) would sit a button-width right/left of center. Span the
+   lone side across the header and center it. Both-sides-populated keeps
+   the pair hugging the (empty) center column, jointly centered. */
+.hero-header:not(:has(.word-display)):has(.hero-side-right .circular-audio-btn, .hero-side-right .pitch-quiet):not(:has(.hero-side-left .circular-audio-btn, .hero-side-left .frequency-badge)) .hero-side-right {
+  grid-column: 1 / -1;
+  justify-self: center;
+}
+
+.hero-header:not(:has(.word-display)):has(.hero-side-left .circular-audio-btn, .hero-side-left .frequency-badge):not(:has(.hero-side-right .circular-audio-btn, .hero-side-right .pitch-quiet)) .hero-side-left {
+  grid-column: 1 / -1;
+  justify-self: center;
+}
+
 /* Furigana headroom: the hero annotation (0.55em of the parent font + a
    2px gap) gets exactly that clearance as top padding (plus the base
    pad). Wrapped lines get the same clearance via line-height (same
@@ -918,6 +934,14 @@
 
 .card-separator::after {
   --sep-dir: left;
+}
+
+/* Twin-collapse: the second separator only earns its place below the
+   definition. When no definition renders between the pair (or the
+   truncator JS removed a blank one), they become adjacent siblings —
+   collapse the second so the motif never doubles up. */
+.card-separator + .card-separator {
+  display: none;
 }
 
 .card-separator .sep-motif {
@@ -2194,6 +2218,15 @@ ruby:focus-within rt {
     padding-top: 0;
     padding-left: calc(var(--scenic-rail-w, 6%) + var(--container-pad-x));
     padding-right: calc(var(--scenic-rail-w, 6%) + var(--container-pad-x));
+  }
+
+  /* Wordless backs (no .word-display — sentence-only cards) receive none
+     of the word's top-padding compensation below, so the hero row would
+     sit flush on the top border (its audio button's ring clipped by the
+     container's overflow). Restore the base top padding for them;
+     wordful cards keep the reclaimed space. */
+  .back-card .card-container:not(:has(.word-display)) {
+    padding-top: var(--container-pad-y);
   }
 
   .back-card .word-display {
