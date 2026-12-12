@@ -2840,3 +2840,9 @@ sound button no centered
 ---
 
 fix all with issues, PRs and then merge
+
+---
+
+in Card ID	1776809516863
+i can't press C 
+invetigate this  bug

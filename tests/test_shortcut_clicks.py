@@ -15,6 +15,9 @@ runs them in headless Chrome against a back-card-shaped harness:
      replacement for the key path
   6. C click never touches the translation (shortcuts stay isolated)
   7. an unbound key does nothing and never throws
+  8. hr-sentinel wordless card (1776809516863 shape): the empty More
+     section self-removes, but C still reveals the tags bar — the only
+     hidden content on such a card — and the C hint survives gating
 
 Run directly:  python3 tests/test_shortcut_clicks.py
 Wired into ./verify alongside the other suites. Skipped gracefully
@@ -59,7 +62,8 @@ def load_functions():
     funcs = {}
     missing = []
     for name in ("toggleMore", "showTagsBar", "hideTagsBar", "expandDefinition", "applyShortcut",
-                 "initCardShortcuts", "initShortcutHints"):
+                 "initCardShortcuts", "initShortcutHints", "hasVisualContent",
+                 "prepareDefinitionBoxes", "initSecondarySection"):
         m = re.search(r"window\.%s = function.*?^\s{4}\};" % name, back, re.S | re.M)
         if not m:
             missing.append(name)
@@ -80,25 +84,38 @@ def load_hint_markup():
 
 
 def build_html(funcs, hints, with_translation=True, with_more=True,
-               with_definition=True, with_ruby=True):
+               with_definition=True, with_ruby=True, with_tags=None,
+               with_hr_more=False):
     translation = (
         '<div class="translation-box" role="button" tabindex="0" aria-expanded="false">'
         '<div class="translation-hint">訳 ▾</div>'
         '<div class="translation-text">To clear one\'s mind.</div></div>'
     ) if with_translation else ""
-    more = (
+    # Card 1776809516863 shape: More markup exists, but both secondary
+    # blocks hold only an <hr> sentinel (Kanji Notes / Notes), so
+    # initSecondarySection must strip them and self-remove the section.
+    hr_more = (
+        '<div class="more-section" hidden>'
+        '<div class="html-content secondary-block"><hr></div>'
+        '<div class="html-content secondary-block"><hr></div>'
+        '</div>'
+        '<button type="button" class="more-toggle" aria-expanded="false">'
+        '<span class="more-text">詳細</span> <span class="more-caret">▾</span></button>'
+    ) if with_hr_more else ""
+    more = hr_more or (
         '<div class="more-section" hidden>'
         '<div class="html-content secondary-block">extra context</div>'
         '</div>'
         '<button type="button" class="more-toggle" aria-expanded="false">'
         '<span class="more-text">詳細</span> <span class="more-caret">▾</span></button>'
     ) if with_more else ""
+    show_tags = with_more if with_tags is None else with_tags
     tags_bar = (
         '<div class="tags-bar" hidden>'
         '<div class="tags-source" hidden>tag-a tag-b</div>'
         '<div class="tags-pills"></div>'
         '</div>'
-    ) if with_more else ""
+    ) if show_tags else ""
     sentence = (
         '<div class="sentence-display">心を澄ませて、<ruby>音楽<rt>おんがく</rt></ruby>を聴く。</div>'
         if with_ruby else
@@ -162,9 +179,15 @@ try {{
 {funcs['showTagsBar']}
 {funcs['hideTagsBar']}
 {funcs['expandDefinition']}
+{funcs.get('hasVisualContent', '')}
+{funcs.get('prepareDefinitionBoxes', '')}
+{funcs.get('initSecondarySection', '')}
 {funcs['applyShortcut']}
 {funcs['initCardShortcuts']}
 {funcs.get('initShortcutHints', '')}
+/* Boot order mirrors the back template's init sequence. */
+if (window.prepareDefinitionBoxes) window.prepareDefinitionBoxes();
+if (window.initSecondarySection) window.initSecondarySection();
 window.initCardShortcuts();
 if (window.initShortcutHints) window.initShortcutHints();
 
@@ -364,6 +387,33 @@ def main():
         check("bare card: hint gating drops only the dead X hint",
               r.get("xOn", {}).get("hints") == ["z", "c"],
               json.dumps(r.get("xOn", {}).get("hints")))
+
+    # Card 1776809516863 (real render_output shape): wordless
+    # sentence-only card whose Kanji Notes / Notes hold only <hr>
+    # sentinels, no Definition or Translation, but the note HAS tags.
+    # The empty More section self-removes at init; C must still reveal
+    # the tags bar — the only hidden content on such a card — and the
+    # C hint must survive gating (dead-hint gating must not strand tags).
+    r = render(build_html(funcs, hints, with_translation=False, with_more=False,
+                          with_definition=False, with_ruby=True,
+                          with_tags=True, with_hr_more=True))
+    check("hr-sentinel card: probe returned", r is not None)
+    if r:
+        check("hr-sentinel card: probe ran without errors",
+              "err" not in r, r.get("err", ""))
+        check("hr-sentinel card: C hint kept for tags, X gated out, More gone",
+              r.get("cOn", {}).get("hints") == ["z", "c"]
+              and r.get("cOn", {}).get("moreOpen") is None,
+              json.dumps(r.get("cOn", {})))
+        check("hr-sentinel card: C reveals the tags bar",
+              r.get("tagsDefault") is False
+              and r.get("cOn", {}).get("tagsVisible") is True,
+              json.dumps(r))
+        check("hr-sentinel card: second C hides the tags bar again",
+              r.get("cOff", {}).get("tagsVisible") is False,
+              json.dumps(r))
+        check("hr-sentinel card: keyboard C reveals tags too",
+              r.get("keyCTags") is True, json.dumps(r))
 
     # Nothing to act on at all (no translation, More, definition, or
     # revealable furigana): the whole hint bar must disappear, not render

@@ -667,8 +667,9 @@
     /* --- SHORTCUT HINT GATING (no dead affordances) ---
        The hint bar is unconditional markup, but each hint is a control:
        a hint whose action has no target on this card (X with no
-       translation, C with no More/definition, Z with no revealable
-       reading) must not render as a button that silently does nothing.
+       translation, C with no More/definition/tags bar, Z with no
+       revealable reading) must not render as a button that silently
+       does nothing.
        Runs AFTER initSecondarySection (which removes empty translation
        boxes and the More toggle) and prepareDefinitionBoxes (which
        removes blank definitions), so the targets judged here are the
@@ -685,10 +686,19 @@
                reveals readings elsewhere (sentence/definition/notes). */
             return !rt.closest('.word-display');
           });
+        /* C's targets: the More toggle, a primary definition, or a tags
+           bar with content. The tags case matters on wordless cards
+           (e.g. 1776809516863: no word/definition/translation, secondary
+           fields holding only separators) where initSecondarySection
+           removes the empty More section — tags are then the only hidden
+           content C can reveal, so the hint must survive. */
+        var tagsBar = wrapper.querySelector('.tags-bar');
+        var tagsSource = tagsBar && tagsBar.querySelector('.tags-source');
+        var hasTagsTarget = !!(tagsSource && (tagsSource.textContent || '').trim());
         var keep = {
           z: hasFuriganaTarget,
           x: !!wrapper.querySelector('.translation-box, .revealed-static'),
-          c: !!wrapper.querySelector('.more-toggle, .primary-definition')
+          c: !!wrapper.querySelector('.more-toggle, .primary-definition') || hasTagsTarget
         };
         bar.querySelectorAll('.shortcut-item').forEach(function(item) {
           var key = (item.getAttribute('data-shortcut') || '').toLowerCase();
@@ -723,12 +733,24 @@
           }
         }
       } else if (key === 'c') {
-        /* C toggles More + definitions (isolated: never touches translation) */
+        /* C toggles More + definitions (isolated: never touches translation).
+           With no More toggle (wordless cards whose secondary fields are
+           empty or hold only separators), the tags bar is the only hidden
+           content left: C toggles it directly. */
         var moreBtn = wrapper.querySelector('.more-toggle');
         var isCurrentlyOpen = moreBtn && moreBtn.getAttribute('aria-expanded') === 'true';
 
         if (!isCurrentlyOpen) {
-          if (moreBtn) window.toggleMore(moreBtn);
+          if (moreBtn) {
+            window.toggleMore(moreBtn);
+          } else {
+            var tagsBar = wrapper.querySelector('.tags-bar');
+            var tagsSource = tagsBar && tagsBar.querySelector('.tags-source');
+            if (tagsBar && tagsSource && (tagsSource.textContent || '').trim()) {
+              if (tagsBar.hidden) window.showTagsBar(wrapper);
+              else window.hideTagsBar(wrapper);
+            }
+          }
           wrapper.querySelectorAll('.primary-definition').forEach(function(d) {
             window.expandDefinition(d);
           });

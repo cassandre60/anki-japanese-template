@@ -247,7 +247,10 @@ mechanically verified*. Code implements; tests enforce.
   is cross-checked against the classic view's real field; the More toggle and
   its section
   self-remove when no secondary content exists; shortcut hints for `X`/`C`
-  are removed at init when translation/More is absent. A missing field never
+  are removed at init when translation/More is absent — except `C`, which
+  is kept (and toggles the tags bar directly) when a tags bar with content
+  is the card's only remaining target (wordless cards whose secondary
+  fields are empty or hold only `<hr>` sentinels). A missing field never
   leaves a dead button or affordance behind.
 - Net rule: no padding, border, or margin may survive an empty field.
 

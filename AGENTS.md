@@ -175,3 +175,15 @@ readability + cloze_fallback + sample_apkg) · `docs/adr/` · `chat_history/` ·
   by fail-to-pass probes in `tests/test_layout.py` (wordless wide +
   mobile geometry) and `tests/test_shortcut_clicks.py` (hint gating)
   built from card 1770666360374's real field shape.
+- [2026-12-12, OpenCode] On wordless cards whose secondary fields hold
+  only `<hr>` sentinels (card 1776809516863: Kanji Notes/Notes = `<hr>`),
+  initSecondarySection correctly self-removes the empty More section —
+  but that also gated out the C hint and left the card's tags bar
+  permanently unreachable, since tags only ever showed via More/C.
+  Diagnosis must start from the card's real field shape (fetch via
+  AnkiConnect) and, where renderer output matters, `render_output()`
+  from a backup copy — the fix makes C toggle the tags bar when no More
+  toggle exists and keeps the C hint when a tags bar with content is
+  present. Verified by: fail-to-pass hr-sentinel case in
+  `tests/test_shortcut_clicks.py` plus a headless-Chrome run of the
+  card's real rendered back.
