@@ -41,7 +41,7 @@ def rule_body(css: str, selector_regex: str) -> str | None:
 
 
 def extract_open_lightbox(source: str) -> str:
-    marker = "window.openLightbox = function(target, ev)"
+    marker = "window.openLightbox = function(target)"
     start = source.index(marker)
     brace = source.index("{", start)
     depth = 0
@@ -79,7 +79,7 @@ def scenic_fixture(css: str, open_lightbox: str, mode: str, npics: int = 1) -> s
     if mode == "photo":
         band = """<div class="scenic-band">
   """ + defs + """
-  <div class="scenic-photo scenic-photo-trigger" onclick="openLightbox(this, event)"
+  <div class="scenic-photo scenic-photo-trigger" onclick="openLightbox(this)"
        role="button" tabindex="0" aria-label="画像を拡大"
        onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault(); this.click()}">
     <div class="rail-photo rail-photo-left">""" + "".join(_pic_img(i) for i in range(1, npics + 1)) + """</div>
@@ -213,15 +213,20 @@ MULTI_PROBE = r"""(() => {
   r.right = Array.from(document.querySelectorAll('.rail-photo-right img')).map(box);
   const photo = document.querySelector('.scenic-photo-trigger');
   const rect = photo.getBoundingClientRect();
-  const openAlt = (frac) => {
+  const openAlts = (frac) => {
     photo.dispatchEvent(new MouseEvent('click', {bubbles: true, clientX: rect.left + rect.width * frac, clientY: rect.top + rect.height / 2}));
-    const clone = document.querySelector('.lightbox-overlay .expanded-img');
-    const alt = clone ? clone.alt : null;
+    const imgs = Array.from(document.querySelectorAll('.lightbox-overlay .expanded-img'));
+    const out = {alts: imgs.map((im) => im.alt), sideBySide: false};
+    if (imgs.length === 2) {
+      const a = imgs[0].getBoundingClientRect();
+      const b = imgs[1].getBoundingClientRect();
+      out.sideBySide = b.left >= a.right - 2 && Math.abs(b.top - a.top) <= 2 && b.width > 0;
+    }
     document.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape', bubbles: true}));
-    return alt;
+    return out;
   };
-  r.openLeft = openAlt(0.25);
-  r.openRight = openAlt(0.75);
+  r.openLeft = openAlts(0.25);
+  r.openRight = openAlts(0.75);
   r.noOverflow = document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1;
   document.title = JSON.stringify(r);
   return r;
@@ -329,8 +334,8 @@ def main() -> int:
     check(
         "Back: photo band reuses the existing lightbox trigger",
         'class="scenic-photo scenic-photo-trigger"' in photo
-        and 'onclick="openLightbox(this, event)"' in photo
-        and "window.openLightbox = function(target, ev)" in back,
+        and 'onclick="openLightbox(this)"' in photo
+        and "window.openLightbox = function(target)" in back,
     )
     check(
         "Back: photo trigger is keyboard-operable and labelled",
@@ -358,11 +363,11 @@ def main() -> int:
     check(
         "Back: lightbox clone still uses the source image rather than styled node",
         "const clone = document.createElement('img')" in back
-        and "clone.src = img.src" in back
-        and "clone.alt = img.alt || ''" in back,
+        and "clone.src = pic.src" in back
+        and "clone.alt = pic.alt || ''" in back,
     )
     guard = re.search(
-        r"if \(/\^(.*)/i\.test\(img\.getAttribute\('src'\)\)\) return;",
+        r"const blocked = /\^(.*)/i;",
         back,
     )
     if guard:
@@ -570,10 +575,16 @@ def main() -> int:
         and ".rail-photo-right img:nth-of-type(n+3)" in wide,
     )
     check(
-        "Back: lightbox collects the field pictures and follows the clicked side",
+        "Back: lightbox collects the field pictures and stacks both",
         "querySelectorAll('img')" in back
-        and "clientX" in back
-        and 'onclick="openLightbox(this, event)"' in back,
+        and "is-multi" in back
+        and "const blocked = " in back,
+    )
+    check(
+        "CSS: multi-picture lightbox puts both pictures side by side",
+        ".lightbox-overlay.is-multi .expanded-img" in css
+        and "position: static" in css
+        and "flex: 1 1 0" in css,
     )
 
     # Dynamic browser contracts run against the real stylesheet and the real
@@ -764,7 +775,7 @@ def main() -> int:
             )
 
         # Two pictures (card 1768170176701): halves on the phone band,
-        # one picture per wide rail, lightbox follows the clicked side.
+        # one picture per wide rail, lightbox shows both side by side.
         photo2_mobile = render_probe(scenic_fixture(css, open_lightbox, "photo", npics=2), 412, 892, probe=MULTI_PROBE)
         check("Browser: two-picture phone probe returned", photo2_mobile is not None)
         if photo2_mobile:
@@ -779,8 +790,11 @@ def main() -> int:
             check("Browser: phone band splits two pictures into halves", halves)
             check("Browser: phone two-picture band has no horizontal overflow", photo2_mobile.get("noOverflow") is True)
             check(
-                "Browser: phone lightbox opens the clicked side's picture",
-                photo2_mobile.get("openLeft") == "Pic1" and photo2_mobile.get("openRight") == "Pic2",
+                "Browser: phone lightbox opens both pictures side by side in order",
+                photo2_mobile.get("openLeft", {}).get("alts") == ["Pic1", "Pic2"]
+                and photo2_mobile.get("openRight", {}).get("alts") == ["Pic1", "Pic2"]
+                and photo2_mobile.get("openLeft", {}).get("sideBySide") is True
+                and photo2_mobile.get("openRight", {}).get("sideBySide") is True,
             )
 
         photo2_wide = render_probe(scenic_fixture(css, open_lightbox, "photo", npics=2), 1440, 900, probe=MULTI_PROBE)
@@ -796,8 +810,10 @@ def main() -> int:
                 and right.get("Pic2", {}).get("disp") == "block",
             )
             check(
-                "Browser: wide lightbox opens the clicked side's picture",
-                photo2_wide.get("openLeft") == "Pic1" and photo2_wide.get("openRight") == "Pic2",
+                "Browser: wide lightbox opens both pictures side by side in order",
+                photo2_wide.get("openLeft", {}).get("alts") == ["Pic1", "Pic2"]
+                and photo2_wide.get("openRight", {}).get("alts") == ["Pic1", "Pic2"]
+                and photo2_wide.get("openRight", {}).get("sideBySide") is True,
             )
 
     print()

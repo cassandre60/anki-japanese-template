@@ -95,7 +95,7 @@ mechanically verified*. Code implements; tests enforce.
   subjects remain visible on the sides. With two pictures in the field, the
   narrow band splits into halves and the wide rails show the first and
   second picture respectively; the lightbox (deduped across rails) opens
-  the clicked side's picture. The retired `.context-picture` markup is
+  both side by side in the lightbox. The retired `.context-picture` markup is
   absent,
   so sentence context is full-width. The narrow photo pipeline preserves
   source color with `saturate()` and `mix-blend-mode: overlay`; it must never

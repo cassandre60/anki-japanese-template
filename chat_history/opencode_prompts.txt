@@ -2856,3 +2856,12 @@ fix it
 nothing  complicated,plz
 no needfor anyof this
 make it handle2 pictures  thats all
+
+---
+
+your solutioniselegant(clicking the leftopens theleftimage  and invesly when clicking in the right side
+but these aremanga pannelsso ideally lciking anywhereopens both wiykd be better
+fixit
+
+no not  clicking anywhere opens a scrollable stack of both pictures;
+just the 2 pictureside bysideintthecoorectorder

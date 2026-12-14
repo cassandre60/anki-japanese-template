@@ -41,7 +41,7 @@
         </defs>
       </svg>
        <div class="scenic-photo scenic-photo-trigger"
-           onclick="openLightbox(this, event)" role="button" tabindex="0"
+           onclick="openLightbox(this)" role="button" tabindex="0"
            aria-label="画像を拡大"
            onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault(); this.click()}">
         <div class="rail-photo rail-photo-left">{{Picture}}</div>
@@ -404,11 +404,10 @@
     };
 
     /* --- LIGHTBOX CONTROLLER (click to expand / click outside to close) --- */
-    window.openLightbox = function(target, ev) {
+    window.openLightbox = function(target) {
       /* The Picture field renders into both rails, so collect its
-         pictures once (dedupe by src, field order). A click on the right
-         half / right rail opens the second picture; the left side and
-         keyboard activation open the first. */
+         pictures once (dedupe by src, field order). Clicking anywhere
+         opens them all side by side in field order. */
       const all = target.tagName === 'IMG' ? [target]
         : Array.prototype.slice.call(target.querySelectorAll('img'));
       const pics = [];
@@ -417,31 +416,33 @@
         const src = im.getAttribute('src');
         if (src && !seen[src]) { seen[src] = 1; pics.push(im); }
       });
-      let img = pics[0] || null;
-      if (img && pics.length > 1 && ev && ev.clientX) {
-        const rect = target.getBoundingClientRect();
-        if (rect.width && ev.clientX >= rect.left + rect.width / 2) img = pics[1];
-      }
+      const img = pics[0] || null;
       if (!img || !img.getAttribute('src')) return;
       /* Only local Anki media: refuse remote/file URLs that would leak
          (IP/DNS) or fail outside the media dir. Relative paths pass.
          Protocol-relative //host/... is remote too (resolves against the
          reviewer base), so it is refused as well. */
-      if (/^((?:https?|file|javascript):|data:text\/html|\/\/)/i.test(img.getAttribute('src'))) return;
+      const blocked = /^((?:https?|file|javascript):|data:text\/html|\/\/)/i;
+      if (blocked.test(img.getAttribute('src'))) return;
       if (document.querySelector('.lightbox-overlay')) return;
 
+      const allowed = pics.filter(function(pic) {
+        return !blocked.test(pic.getAttribute('src'));
+      });
       const overlay = document.createElement('div');
-      overlay.className = 'lightbox-overlay';
+      overlay.className = 'lightbox-overlay' + (allowed.length > 1 ? ' is-multi' : '');
       overlay.setAttribute('role', 'dialog');
       overlay.setAttribute('aria-modal', 'true');
 
-      const clone = document.createElement('img');
-      clone.src = img.src;
-      clone.className = 'expanded-img';
-      clone.referrerPolicy = 'no-referrer';
-      clone.alt = img.alt || '';
+      allowed.forEach(function(pic) {
+        const clone = document.createElement('img');
+        clone.src = pic.src;
+        clone.className = 'expanded-img';
+        clone.referrerPolicy = 'no-referrer';
+        clone.alt = pic.alt || '';
+        overlay.appendChild(clone);
+      });
 
-      overlay.appendChild(clone);
       document.body.appendChild(overlay);
 
       const closeOverlay = () => {

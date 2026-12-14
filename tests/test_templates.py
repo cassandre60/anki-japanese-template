@@ -143,7 +143,7 @@ def main():
           "if (e.target === overlay) closeOverlay()" in back)
     check("lightbox overlay has dialog semantics",
           "setAttribute('role', 'dialog')" in back and "setAttribute('aria-modal', 'true')" in back)
-    check("lightbox clone preserves alt text", "img.alt" in back)
+    check("lightbox clone preserves alt text", "pic.alt" in back)
 
     # --- 5. Anki conditionals balanced ({{#field}} and {{^field}} both open) ---
     for name, src in (("Front", front), ("Back", back)):

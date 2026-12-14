@@ -191,6 +191,6 @@ readability + cloze_fallback + sample_apkg) · `docs/adr/` · `chat_history/` ·
   rail contains every picture in the field: two pictures stacked
   full-bleed (only the last painted) while the lightbox opened the first
   (card 1768170176701). Band splits two pictures (halves on narrow,
-  pic1/pic2 wide rails) and the lightbox dedupes by `src` across rails,
-  opening the clicked side's picture. Verified by: fail-to-pass probes
+  pic1/pic2 wide rails); the lightbox dedupes by `src` across rails and
+  shows both side by side in field order. Verified by: fail-to-pass probes
   in `tests/test_yukei.py` built from that card's field shape.
