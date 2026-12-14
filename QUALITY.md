@@ -101,6 +101,12 @@ mechanically verified*. Code implements; tests enforce.
   so sentence context is full-width. The narrow photo pipeline preserves
   source color with `saturate()` and `mix-blend-mode: overlay`; it must never
   use `grayscale()` + `mix-blend-mode: color`.
+- **Manga reading order is an invariant:** with two pictures in `Picture`,
+  the first picture is always the rightmost — narrow band halves, wide
+  rails, and lightbox alike (right-to-left presentation of field order).
+  Enforced by exact-rule assertions plus headless order/geometry probes in
+  `tests/test_yukei.py`; a left-to-right regression must fail them.
+  Single-picture cards are unaffected.
 - Wide panes (container ≥1000px) must not spend vertical flow on the scenic
   treatment: the band becomes two full-height 6% side rails (`--scenic-rail-w: 6%`,
   `#scenic-side-clip`), the container's top margin/padding are zeroed and hero

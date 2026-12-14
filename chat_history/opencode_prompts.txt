@@ -2872,3 +2872,8 @@ somenitpicks:
 view the images <img src="The_Flowers_-28.0-4_2026-01-11_2323.webp"><img src="The_Flowers_-28.0-5_2026-01-11_2323.webp">
 and they need  torender in japnesemanag reading order
 also solvethis : clickingaway  (to get bak tothe  card) is really buggy  right now(only work in precise regions even outside the pitrcures)
+
+---
+
+works,manga  reading order could be an invariant inforced with tests
+push , sync

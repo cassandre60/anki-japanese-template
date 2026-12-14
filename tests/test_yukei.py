@@ -579,6 +579,20 @@ def main() -> int:
         and ".rail-photo-left:has(> img:nth-of-type(2)) img:nth-of-type(1)" in wide
         and ".rail-photo-right img:nth-of-type(n+2)" in wide,
     )
+    # Manga reading-order invariant (QUALITY.md): pin the exact rule bodies,
+    # not mere selector presence, so swapping the halves/rails back to
+    # left-to-right fails here even before the geometry probes run.
+    narrow_first = rule_body(scenic, r"\.scenic-photo \.rail-photo-left:has\(> img:nth-of-type\(2\)\) img:nth-of-type\(1\)")
+    narrow_second = rule_body(scenic, r"\.scenic-photo \.rail-photo-left:has\(> img:nth-of-type\(2\)\) img:nth-of-type\(2\)")
+    wide_left_first = rule_body(wide, r"\.scenic-photo \.rail-photo-left:has\(> img:nth-of-type\(2\)\) img:nth-of-type\(1\)")
+    wide_right_rest = rule_body(wide, r"\.scenic-photo \.rail-photo-right img:nth-of-type\(n\+2\)")
+    check(
+        "Invariant: manga order pins first picture right (exact narrow + wide rules)",
+        narrow_first is not None and "left: 50%;" in narrow_first
+        and narrow_second is not None and "left: 0;" in narrow_second
+        and wide_left_first is not None and "display: none" in wide_left_first
+        and wide_right_rest is not None and "display: none" in wide_right_rest,
+    )
     check(
         "Back: lightbox collects the field pictures and stacks both",
         "querySelectorAll('img')" in back
