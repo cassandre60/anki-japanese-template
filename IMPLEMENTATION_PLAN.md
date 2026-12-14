@@ -214,6 +214,14 @@ T2/T3 are parallelizable; T4 needs T2; T5 needs T3.
   dark back-card controls use cool blue/purple palette; narrow/mobile top band
   unchanged; 71/71 Yūkei checks green; verified live in Anki.
 
+- **T20 — Two pictures in the `Picture` field.** Each rail receives the whole
+  field, so two pictures stacked full-bleed (only the last painted) while the
+  lightbox opened the first (card 1768170176701). Narrow band splits two
+  pictures into halves; wide rails show picture 1 left / picture 2 right;
+  the lightbox dedupes across rails and opens the clicked side's picture.
+  Single-picture rendering unchanged. Status: COMPLETE (fail-to-pass probes
+  in `tests/test_yukei.py`, 81/81 green).
+
 ## Roadmap (evolution loop input, not committed scope)
 
 - R1: extra compactor fixtures if Yomitan markup drifts.

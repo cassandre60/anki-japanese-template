@@ -2846,3 +2846,13 @@ fix all with issues, PRs and then merge
 in Card ID	1776809516863
 i can't press C 
 invetigate this  bug
+
+---
+
+the template does not handlemultiple pictures in picture field like
+Card ID	1768170176701
+fix it
+
+nothing  complicated,plz
+no needfor anyof this
+make it handle2 pictures  thats all

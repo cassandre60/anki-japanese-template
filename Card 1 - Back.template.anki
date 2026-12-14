@@ -41,7 +41,7 @@
         </defs>
       </svg>
        <div class="scenic-photo scenic-photo-trigger"
-           onclick="openLightbox(this)" role="button" tabindex="0"
+           onclick="openLightbox(this, event)" role="button" tabindex="0"
            aria-label="画像を拡大"
            onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault(); this.click()}">
         <div class="rail-photo rail-photo-left">{{Picture}}</div>
@@ -404,8 +404,24 @@
     };
 
     /* --- LIGHTBOX CONTROLLER (click to expand / click outside to close) --- */
-    window.openLightbox = function(target) {
-      const img = target.querySelector('img') || (target.tagName === 'IMG' ? target : null);
+    window.openLightbox = function(target, ev) {
+      /* The Picture field renders into both rails, so collect its
+         pictures once (dedupe by src, field order). A click on the right
+         half / right rail opens the second picture; the left side and
+         keyboard activation open the first. */
+      const all = target.tagName === 'IMG' ? [target]
+        : Array.prototype.slice.call(target.querySelectorAll('img'));
+      const pics = [];
+      const seen = {};
+      all.forEach(function(im) {
+        const src = im.getAttribute('src');
+        if (src && !seen[src]) { seen[src] = 1; pics.push(im); }
+      });
+      let img = pics[0] || null;
+      if (img && pics.length > 1 && ev && ev.clientX) {
+        const rect = target.getBoundingClientRect();
+        if (rect.width && ev.clientX >= rect.left + rect.width / 2) img = pics[1];
+      }
       if (!img || !img.getAttribute('src')) return;
       /* Only local Anki media: refuse remote/file URLs that would leak
          (IP/DNS) or fail outside the media dir. Relative paths pass.

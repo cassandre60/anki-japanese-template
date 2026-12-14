@@ -4,7 +4,7 @@
  * (Tokyo Night Dark / Aki Paper Light)
  *
  * Source & documentation: https://github.com/cassandre60/anki-japanese-template
- * Version: v1.8.91 — auto-bumped by finish.sh; matches the GitHub release tag
+ * Version: v1.8.92 — auto-bumped by finish.sh; matches the GitHub release tag
  *
  * Front = pure retrieval surface (sentence / word / audio only).
  * Back = strong hierarchy: target → reading → meaning → context →
@@ -2154,6 +2154,22 @@ ruby:focus-within rt {
   filter: saturate(var(--scenic-sat)) contrast(1.05) brightness(1.03) blur(var(--scenic-blur));
 }
 
+/* Two pictures in the field: split the band into halves instead of
+   stacking both full-bleed, where only the last one would paint. */
+.scenic-photo .rail-photo-left:has(> img:nth-of-type(2)) img:nth-of-type(1) {
+  left: 0;
+  width: calc(50% + 1px);
+}
+
+.scenic-photo .rail-photo-left:has(> img:nth-of-type(2)) img:nth-of-type(2) {
+  left: 50%;
+  width: calc(50% + 1px);
+}
+
+.scenic-photo .rail-photo-left:has(> img:nth-of-type(2)) img:nth-of-type(n+3) {
+  display: none;
+}
+
 .scenic-photo .tint {
   position: absolute; inset: 0;
   background: var(--scenic-tint-color, var(--accent-color));
@@ -2302,6 +2318,20 @@ ruby:focus-within rt {
 
   .scenic-photo .rail-photo-right img {
     object-position: 75% center;
+  }
+
+  /* Two pictures: left rail shows the first, right rail the second
+     (each rail holds the whole field, so hide the other picture). */
+  .scenic-photo .rail-photo-left img:nth-of-type(n+2) {
+    display: none;
+  }
+
+  .scenic-photo .rail-photo-right img:nth-of-type(n+3) {
+    display: none;
+  }
+
+  .scenic-photo .rail-photo-right:has(> img:nth-of-type(2)) img:nth-of-type(1) {
+    display: none;
   }
 
   /* Inner-edge falloff: each rail dissolves into the card surface. */

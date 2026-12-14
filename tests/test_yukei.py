@@ -41,7 +41,7 @@ def rule_body(css: str, selector_regex: str) -> str | None:
 
 
 def extract_open_lightbox(source: str) -> str:
-    marker = "window.openLightbox = function(target)"
+    marker = "window.openLightbox = function(target, ev)"
     start = source.index(marker)
     brace = source.index("{", start)
     depth = 0
@@ -55,7 +55,18 @@ def extract_open_lightbox(source: str) -> str:
     raise ValueError("unterminated openLightbox function")
 
 
-def scenic_fixture(css: str, open_lightbox: str, mode: str) -> str:
+def _pic_img(index: int) -> str:
+    colors = ["%23b03030", "%233030b0", "%23308030", "%23b0b030"]
+    color = colors[(index - 1) % len(colors)]
+    return (
+        "<img src=\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' "
+        f"width='800' height='600'%3E%3Crect width='100%25' height='100%25' fill='{color}'/%3E"
+        f"%3Ctext x='60' y='320' font-size='140' fill='white'%3EPic{index}%3C/text%3E%3C/svg%3E\" "
+        f"alt=\"Pic{index}\">"
+    )
+
+
+def scenic_fixture(css: str, open_lightbox: str, mode: str, npics: int = 1) -> str:
     theme = " nightMode" if mode == "photo" else ""
     defs = """<svg class="scenic-side-defs" width="0" height="0" aria-hidden="true" focusable="false">
     <defs>
@@ -68,11 +79,11 @@ def scenic_fixture(css: str, open_lightbox: str, mode: str) -> str:
     if mode == "photo":
         band = """<div class="scenic-band">
   """ + defs + """
-  <div class="scenic-photo scenic-photo-trigger" onclick="openLightbox(this)"
+  <div class="scenic-photo scenic-photo-trigger" onclick="openLightbox(this, event)"
        role="button" tabindex="0" aria-label="画像を拡大"
        onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault(); this.click()}">
-    <div class="rail-photo rail-photo-left"><img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='800' height='600'%3E%3Crect width='100%25' height='100%25' fill='%23204080'/%3E%3Ccircle cx='400' cy='260' r='150' fill='%23e07050'/%3E%3C/svg%3E" alt="frame"></div>
-    <div class="rail-photo rail-photo-right" aria-hidden="true"><img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='800' height='600'%3E%3Crect width='100%25' height='100%25' fill='%23204080'/%3E%3Ccircle cx='400' cy='260' r='150' fill='%23e07050'/%3E%3C/svg%3E" alt="frame"></div>
+    <div class="rail-photo rail-photo-left">""" + "".join(_pic_img(i) for i in range(1, npics + 1)) + """</div>
+    <div class="rail-photo rail-photo-right" aria-hidden="true">""" + "".join(_pic_img(i) for i in range(1, npics + 1)) + """</div>
     <div class="tint"></div><div class="grain"></div><div class="wash"></div><div class="fade"></div>
   </div>
 </div>"""
@@ -195,8 +206,30 @@ SCENIC_PROBE = r"""(() => {
 
 
 
-def render_probe(html: str, width: int, height: int, reduced_motion: bool = False) -> dict | None:
-    probe_html = html.replace("</body>", f"<script>{SCENIC_PROBE}</script></body>")
+MULTI_PROBE = r"""(() => {
+  const r = {};
+  const box = (el) => { const b = el.getBoundingClientRect(); return {alt: el.alt, x: b.x, w: b.width, disp: getComputedStyle(el).display}; };
+  r.left = Array.from(document.querySelectorAll('.rail-photo-left img')).map(box);
+  r.right = Array.from(document.querySelectorAll('.rail-photo-right img')).map(box);
+  const photo = document.querySelector('.scenic-photo-trigger');
+  const rect = photo.getBoundingClientRect();
+  const openAlt = (frac) => {
+    photo.dispatchEvent(new MouseEvent('click', {bubbles: true, clientX: rect.left + rect.width * frac, clientY: rect.top + rect.height / 2}));
+    const clone = document.querySelector('.lightbox-overlay .expanded-img');
+    const alt = clone ? clone.alt : null;
+    document.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape', bubbles: true}));
+    return alt;
+  };
+  r.openLeft = openAlt(0.25);
+  r.openRight = openAlt(0.75);
+  r.noOverflow = document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1;
+  document.title = JSON.stringify(r);
+  return r;
+})()"""
+
+
+def render_probe(html: str, width: int, height: int, reduced_motion: bool = False, probe: str = SCENIC_PROBE) -> dict | None:
+    probe_html = html.replace("</body>", f"<script>{probe}</script></body>")
     with tempfile.TemporaryDirectory() as directory:
         path = os.path.join(directory, "scenic.html")
         with open(path, "w", encoding="utf-8") as file:
@@ -296,8 +329,8 @@ def main() -> int:
     check(
         "Back: photo band reuses the existing lightbox trigger",
         'class="scenic-photo scenic-photo-trigger"' in photo
-        and 'onclick="openLightbox(this)"' in photo
-        and "window.openLightbox = function(target)" in back,
+        and 'onclick="openLightbox(this, event)"' in photo
+        and "window.openLightbox = function(target, ev)" in back,
     )
     check(
         "Back: photo trigger is keyboard-operable and labelled",
@@ -522,6 +555,27 @@ def main() -> int:
         and "brightness(1.25)" in wide,
     )
 
+    # Two pictures in the field (card 1768170176701): each rail receives the
+    # whole field, so the band must split instead of stacking both images.
+    check(
+        "CSS: two pictures split the narrow band into halves",
+        ".rail-photo-left:has(> img:nth-of-type(2)) img:nth-of-type(1)" in scenic
+        and "left: 50%" in scenic
+        and ".rail-photo-left:has(> img:nth-of-type(2)) img:nth-of-type(2)" in scenic,
+    )
+    check(
+        "CSS: wide rails show picture 1 left and picture 2 right",
+        ".rail-photo-left img:nth-of-type(n+2)" in wide
+        and ".rail-photo-right:has(> img:nth-of-type(2)) img:nth-of-type(1)" in wide
+        and ".rail-photo-right img:nth-of-type(n+3)" in wide,
+    )
+    check(
+        "Back: lightbox collects the field pictures and follows the clicked side",
+        "querySelectorAll('img')" in back
+        and "clientX" in back
+        and 'onclick="openLightbox(this, event)"' in back,
+    )
+
     # Dynamic browser contracts run against the real stylesheet and the real
     # openLightbox function extracted from the back template. They are skipped
     # gracefully when Chrome is unavailable, matching the existing test style.
@@ -707,6 +761,43 @@ def main() -> int:
                 "Browser: reduced motion disables fallback animation",
                 fallback_reduced.get("reduced") is True
                 and fallback_reduced.get("starAnimation") == "none",
+            )
+
+        # Two pictures (card 1768170176701): halves on the phone band,
+        # one picture per wide rail, lightbox follows the clicked side.
+        photo2_mobile = render_probe(scenic_fixture(css, open_lightbox, "photo", npics=2), 412, 892, probe=MULTI_PROBE)
+        check("Browser: two-picture phone probe returned", photo2_mobile is not None)
+        if photo2_mobile:
+            left = photo2_mobile.get("left", [])
+            halves = (
+                len(left) == 2
+                and left[0].get("alt") == "Pic1" and left[1].get("alt") == "Pic2"
+                and left[0].get("disp") == "block" and left[1].get("disp") == "block"
+                and abs(left[1].get("x", 0) - (left[0].get("x", 0) + left[0].get("w", 0))) <= 2
+                and abs(left[0].get("w", 0) - left[1].get("w", 0)) <= 2
+            )
+            check("Browser: phone band splits two pictures into halves", halves)
+            check("Browser: phone two-picture band has no horizontal overflow", photo2_mobile.get("noOverflow") is True)
+            check(
+                "Browser: phone lightbox opens the clicked side's picture",
+                photo2_mobile.get("openLeft") == "Pic1" and photo2_mobile.get("openRight") == "Pic2",
+            )
+
+        photo2_wide = render_probe(scenic_fixture(css, open_lightbox, "photo", npics=2), 1440, 900, probe=MULTI_PROBE)
+        check("Browser: two-picture wide probe returned", photo2_wide is not None)
+        if photo2_wide:
+            left = {p.get("alt"): p for p in photo2_wide.get("left", [])}
+            right = {p.get("alt"): p for p in photo2_wide.get("right", [])}
+            check(
+                "Browser: wide rails show Pic1 left and Pic2 right only",
+                left.get("Pic1", {}).get("disp") == "block"
+                and left.get("Pic2", {}).get("disp") == "none"
+                and right.get("Pic1", {}).get("disp") == "none"
+                and right.get("Pic2", {}).get("disp") == "block",
+            )
+            check(
+                "Browser: wide lightbox opens the clicked side's picture",
+                photo2_wide.get("openLeft") == "Pic1" and photo2_wide.get("openRight") == "Pic2",
             )
 
     print()

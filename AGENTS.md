@@ -187,3 +187,10 @@ readability + cloze_fallback + sample_apkg) · `docs/adr/` · `chat_history/` ·
   present. Verified by: fail-to-pass hr-sentinel case in
   `tests/test_shortcut_clicks.py` plus a headless-Chrome run of the
   card's real rendered back.
+- [2026-12-14, OpenCode] `Picture` renders into both scenic rails, so each
+  rail contains every picture in the field: two pictures stacked
+  full-bleed (only the last painted) while the lightbox opened the first
+  (card 1768170176701). Band splits two pictures (halves on narrow,
+  pic1/pic2 wide rails) and the lightbox dedupes by `src` across rails,
+  opening the clicked side's picture. Verified by: fail-to-pass probes
+  in `tests/test_yukei.py` built from that card's field shape.

@@ -92,7 +92,10 @@ mechanically verified*. Code implements; tests enforce.
   phone/narrow panes a populated field renders the card-derived scenic photo
   across the top band (right rail hidden); on wide panes (container ≥1000px)
   both rails display blurred 25% and 75% crops of the image so centered
-  subjects remain visible on the sides. The retired `.context-picture` markup is
+  subjects remain visible on the sides. With two pictures in the field, the
+  narrow band splits into halves and the wide rails show the first and
+  second picture respectively; the lightbox (deduped across rails) opens
+  the clicked side's picture. The retired `.context-picture` markup is
   absent,
   so sentence context is full-width. The narrow photo pipeline preserves
   source color with `saturate()` and `mix-blend-mode: overlay`; it must never
