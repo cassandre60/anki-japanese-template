@@ -217,9 +217,10 @@ T2/T3 are parallelizable; T4 needs T2; T5 needs T3.
 - **T20 — Two pictures in the `Picture` field.** Each rail receives the whole
   field, so two pictures stacked full-bleed (only the last painted) while the
   lightbox opened the first (card 1768170176701). Narrow band splits two
-  pictures into halves; wide rails show picture 1 left / picture 2 right;
-  the lightbox dedupes across rails and shows both side by side in field
-  order, whatever side was clicked. Single-picture rendering unchanged.
+  pictures into halves; wide rails and the lightbox (deduped across rails,
+  shown side by side whatever side was clicked) render the pair in manga
+  reading order, right to left. The lightbox closes on any overlay click.
+  Single-picture rendering unchanged.
   Status: COMPLETE (fail-to-pass probes in `tests/test_yukei.py`).
 
 ## Roadmap (evolution loop input, not committed scope)

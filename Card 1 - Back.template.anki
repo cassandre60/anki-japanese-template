@@ -407,7 +407,8 @@
     window.openLightbox = function(target) {
       /* The Picture field renders into both rails, so collect its
          pictures once (dedupe by src, field order). Clicking anywhere
-         opens them all side by side in field order. */
+         opens them all side by side; display reverses the field order
+         because manga reads right to left (first panel rightmost). */
       const all = target.tagName === 'IMG' ? [target]
         : Array.prototype.slice.call(target.querySelectorAll('img'));
       const pics = [];
@@ -434,7 +435,7 @@
       overlay.setAttribute('role', 'dialog');
       overlay.setAttribute('aria-modal', 'true');
 
-      allowed.forEach(function(pic) {
+      allowed.slice().reverse().forEach(function(pic) {
         const clone = document.createElement('img');
         clone.src = pic.src;
         clone.className = 'expanded-img';
@@ -456,9 +457,9 @@
         if (e.key === 'Escape') closeOverlay();
       };
 
-      overlay.onclick = (e) => {
-        if (e.target === overlay) closeOverlay();
-      };
+      /* Any click inside the overlay closes: backdrop-only gating made
+         dismissal depend on hitting the exact gaps around the images. */
+      overlay.onclick = () => { closeOverlay(); };
       document.addEventListener('keydown', handleKey);
     };
 

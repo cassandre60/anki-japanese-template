@@ -8,7 +8,7 @@ Verifies the source files BEFORE they are pushed to Anki:
     audio-only fields activate it; the sentence front is the fallback
   - Secondary back information is collapsed behind "More ▾"
   - Audio buttons carry aria-labels; controller is restart-only
-  - Lightbox closes only on backdrop clicks (not on the enlarged image)
+  - Lightbox closes on any click inside the overlay (clicking away just works)
   - Anki template conditionals are balanced
   - CSS contains the accessibility/portability rules
 
@@ -138,9 +138,9 @@ def main():
           and "range.extractContents()" in front
           and "sentText.includes(trioText)" in front)
 
-    # --- 4. Lightbox: backdrop-only close ---
-    check("lightbox closes only on backdrop click (e.target === overlay)",
-          "if (e.target === overlay) closeOverlay()" in back)
+    # --- 4. Lightbox: any click inside the overlay closes ---
+    check("lightbox closes on any overlay click (no backdrop-only gating)",
+          "overlay.onclick" in back and "e.target === overlay" not in back)
     check("lightbox overlay has dialog semantics",
           "setAttribute('role', 'dialog')" in back and "setAttribute('aria-modal', 'true')" in back)
     check("lightbox clone preserves alt text", "pic.alt" in back)

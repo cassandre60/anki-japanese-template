@@ -227,6 +227,11 @@ MULTI_PROBE = r"""(() => {
   };
   r.openLeft = openAlts(0.25);
   r.openRight = openAlts(0.75);
+  /* Clicking the image itself (not just the backdrop gaps) also closes. */
+  photo.dispatchEvent(new MouseEvent('click', {bubbles: true}));
+  const firstImg = document.querySelector('.lightbox-overlay .expanded-img');
+  if (firstImg) firstImg.dispatchEvent(new MouseEvent('click', {bubbles: true}));
+  r.imgClickClose = !document.querySelector('.lightbox-overlay');
   r.noOverflow = document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1;
   document.title = JSON.stringify(r);
   return r;
@@ -563,22 +568,23 @@ def main() -> int:
     # Two pictures in the field (card 1768170176701): each rail receives the
     # whole field, so the band must split instead of stacking both images.
     check(
-        "CSS: two pictures split the narrow band into halves",
+        "CSS: two pictures split the narrow band in manga order (first right)",
         ".rail-photo-left:has(> img:nth-of-type(2)) img:nth-of-type(1)" in scenic
         and "left: 50%" in scenic
         and ".rail-photo-left:has(> img:nth-of-type(2)) img:nth-of-type(2)" in scenic,
     )
     check(
-        "CSS: wide rails show picture 1 left and picture 2 right",
-        ".rail-photo-left img:nth-of-type(n+2)" in wide
-        and ".rail-photo-right:has(> img:nth-of-type(2)) img:nth-of-type(1)" in wide
-        and ".rail-photo-right img:nth-of-type(n+3)" in wide,
+        "CSS: wide rails show picture 2 left and picture 1 right (manga order)",
+        ".rail-photo-left img:nth-of-type(n+3)" in wide
+        and ".rail-photo-left:has(> img:nth-of-type(2)) img:nth-of-type(1)" in wide
+        and ".rail-photo-right img:nth-of-type(n+2)" in wide,
     )
     check(
         "Back: lightbox collects the field pictures and stacks both",
         "querySelectorAll('img')" in back
         and "is-multi" in back
-        and "const blocked = " in back,
+        and "const blocked = " in back
+        and ".reverse()" in back,
     )
     check(
         "CSS: multi-picture lightbox puts both pictures side by side",
@@ -784,17 +790,22 @@ def main() -> int:
                 len(left) == 2
                 and left[0].get("alt") == "Pic1" and left[1].get("alt") == "Pic2"
                 and left[0].get("disp") == "block" and left[1].get("disp") == "block"
-                and abs(left[1].get("x", 0) - (left[0].get("x", 0) + left[0].get("w", 0))) <= 2
+                # Manga order (right to left): Pic2 left half, Pic1 right half.
+                and abs(left[0].get("x", 0) - (left[1].get("x", 0) + left[1].get("w", 0))) <= 2
                 and abs(left[0].get("w", 0) - left[1].get("w", 0)) <= 2
             )
-            check("Browser: phone band splits two pictures into halves", halves)
+            check("Browser: phone band splits two pictures into halves (manga order)", halves)
             check("Browser: phone two-picture band has no horizontal overflow", photo2_mobile.get("noOverflow") is True)
             check(
-                "Browser: phone lightbox opens both pictures side by side in order",
-                photo2_mobile.get("openLeft", {}).get("alts") == ["Pic1", "Pic2"]
-                and photo2_mobile.get("openRight", {}).get("alts") == ["Pic1", "Pic2"]
+                "Browser: phone lightbox opens both pictures side by side in manga order",
+                photo2_mobile.get("openLeft", {}).get("alts") == ["Pic2", "Pic1"]
+                and photo2_mobile.get("openRight", {}).get("alts") == ["Pic2", "Pic1"]
                 and photo2_mobile.get("openLeft", {}).get("sideBySide") is True
                 and photo2_mobile.get("openRight", {}).get("sideBySide") is True,
+            )
+            check(
+                "Browser: phone lightbox closes when the image itself is clicked",
+                photo2_mobile.get("imgClickClose") is True,
             )
 
         photo2_wide = render_probe(scenic_fixture(css, open_lightbox, "photo", npics=2), 1440, 900, probe=MULTI_PROBE)
@@ -803,17 +814,21 @@ def main() -> int:
             left = {p.get("alt"): p for p in photo2_wide.get("left", [])}
             right = {p.get("alt"): p for p in photo2_wide.get("right", [])}
             check(
-                "Browser: wide rails show Pic1 left and Pic2 right only",
-                left.get("Pic1", {}).get("disp") == "block"
-                and left.get("Pic2", {}).get("disp") == "none"
-                and right.get("Pic1", {}).get("disp") == "none"
-                and right.get("Pic2", {}).get("disp") == "block",
+                "Browser: wide rails show Pic2 left and Pic1 right only (manga order)",
+                left.get("Pic1", {}).get("disp") == "none"
+                and left.get("Pic2", {}).get("disp") == "block"
+                and right.get("Pic1", {}).get("disp") == "block"
+                and right.get("Pic2", {}).get("disp") == "none",
             )
             check(
-                "Browser: wide lightbox opens both pictures side by side in order",
-                photo2_wide.get("openLeft", {}).get("alts") == ["Pic1", "Pic2"]
-                and photo2_wide.get("openRight", {}).get("alts") == ["Pic1", "Pic2"]
+                "Browser: wide lightbox opens both pictures side by side in manga order",
+                photo2_wide.get("openLeft", {}).get("alts") == ["Pic2", "Pic1"]
+                and photo2_wide.get("openRight", {}).get("alts") == ["Pic2", "Pic1"]
                 and photo2_wide.get("openRight", {}).get("sideBySide") is True,
+            )
+            check(
+                "Browser: wide lightbox closes when the image itself is clicked",
+                photo2_wide.get("imgClickClose") is True,
             )
 
     print()

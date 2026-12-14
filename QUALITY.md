@@ -93,9 +93,10 @@ mechanically verified*. Code implements; tests enforce.
   across the top band (right rail hidden); on wide panes (container ≥1000px)
   both rails display blurred 25% and 75% crops of the image so centered
   subjects remain visible on the sides. With two pictures in the field, the
-  narrow band splits into halves and the wide rails show the first and
-  second picture respectively; the lightbox (deduped across rails) opens
-  both side by side in the lightbox. The retired `.context-picture` markup is
+  pair renders in manga reading order (right to left: first picture
+  rightmost) everywhere — narrow band halves, wide rails, and the lightbox
+  (deduped across rails), which shows both side by side when clicked
+  anywhere. The retired `.context-picture` markup is
   absent,
   so sentence context is full-width. The narrow photo pipeline preserves
   source color with `saturate()` and `mix-blend-mode: overlay`; it must never
@@ -164,8 +165,9 @@ mechanically verified*. Code implements; tests enforce.
   Audio()`, no `is-paused` remnants, no `div`-inside-`button`. The ring is
   a **playback indicator** (a decorative play-pulse), not true progress —
   native audio remains the authority (ADR 003).
-- Lightbox closes only on backdrop click (`e.target === overlay`) or
-  `Escape`; overlay carries dialog semantics; cloned image preserves `alt`.
+- Lightbox closes on any click inside the overlay or `Escape` (backdrop-only
+  gating made dismissal depend on hitting the exact gaps around the images);
+  overlay carries dialog semantics; cloned images preserve `alt`.
 - Definition expand is one-way (never re-collapses); `.is-truncated` is set
   only on real overflow; no-JS still shows the full definition.
 - No JS font-scaler overrides CSS (`.sentence-japanese` `clamp()` is the
