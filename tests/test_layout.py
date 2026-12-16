@@ -230,6 +230,44 @@ __CSS__
 </div>
 </body></html>"""
 
+# Real-card shape (card 1743543442709): hero 語[かた]る, a ONE-LINE
+# definition 話[はな]す。 between the two separators, and a furigana
+# sentence whose first line carries a long grouped reading. This is the
+# shape that exposed the stacked vertical waste: hero line-box bottom
+# waste + separator margins + definition margin/padding accumulated to a
+# measured 63.5px between the hero glyph and the definition reading
+# (1440px wide), and 36.1px from the definition glyph to the sentence
+# reading — none of it furigana clearance.
+REAL_BACK = """<!doctype html><html><head><meta charset="utf-8">
+<style>html,body{margin:0;padding:0;}</style>
+<style>__CSS__</style></head><body>
+<div class="card back-card"><div class="card-wrapper back-card">
+<div class="card-container">
+  <div class="scenic-band" aria-hidden="true"></div>
+  <div class="card-content">
+  <div class="hero-header">
+    <div class="hero-side hero-side-left">
+      <div class="frequency-badge freq-common"><span class="frequency-stars">★★★★☆</span></div>
+      <div class="audio-row"><span class="audio-btn-wrapper"><button type="button" class="circular-audio-btn small-audio-btn"><span class="audio-btn-content"><span class="audio-btn-label">言葉</span></span></button><span class="raw-audio-source"><a class="replay-button" href="#">r</a></span></span></div>
+    </div>
+    <div class="hero-word-wrap"><div class="word-display" id="word"><ruby><rb>語</rb><rt>かた</rt></ruby>る</div></div>
+    <div class="hero-side hero-side-right">
+      <div class="pitch-quiet">[0]</div>
+      <div class="audio-row"><span class="audio-btn-wrapper"><button type="button" class="circular-audio-btn small-audio-btn"><span class="audio-btn-content"><span class="audio-btn-label">文</span></span></button><span class="raw-audio-source"><a class="replay-button" href="#">r</a></span></span></div>
+    </div>
+  </div>
+  <div class="card-separator" id="sep1" aria-hidden="true"><span class="sep-motif"></span></div>
+  <div class="definition-box primary-definition" id="def"><ruby><rb>話</rb><rt>はな</rt></ruby>す。</div>
+  <div class="card-separator" id="sep2" aria-hidden="true"><span class="sep-motif"></span></div>
+  <div class="context-grid"><div class="context-main">
+    <div class="sentence-japanese" id="sent"><ruby><rb>忠告</rb><rt>ちゅうこく</rt></ruby>しよう。<br>私がお前を殺す。</div>
+  </div></div>
+  <button type="button" class="more-toggle">詳細 ▾</button>
+  <div class="shortcut-hints"><button type="button" class="shortcut-item"><kbd>Z</kbd> 振仮名</button></div>
+  </div>
+</div></div></div>
+</body></html>"""
+
 
 # ---------------------------------------------------------------- probing JS
 PROBE = """(() => {
@@ -277,8 +315,8 @@ PROBE = """(() => {
     r.defClampedH = def.getBoundingClientRect().height;
     r.defScrollH = def.scrollHeight;
     r.defTruncated = def.classList.contains('is-truncated');
-    // expand and re-measure
-    window.expandDefinition(def);
+    // expand and re-measure (fixtures without the stub keep collapsed)
+    if (window.expandDefinition) window.expandDefinition(def);
     r.defExpandedH = def.getBoundingClientRect().height;
   }
   const notes = document.querySelector('.secondary-block');
@@ -352,7 +390,12 @@ PROBE = """(() => {
     // split check: left cell ends at/before word start, right starts at/after word end (wide)
     // stacked check (narrow): word bottom above both sides' tops
     r.heroSplit = (lb.right <= wb.left + 2) && (rb.left >= wb.right - 2);
-    r.heroStacked = (wb.bottom <= lb.top + 1) && (wb.bottom <= rb.top + 1);
+    // Stacked word pull-back: .word-display carries a negative bottom
+    // margin (last-line half-leading reclaim), so its BORDER box extends
+    // into the reclaimed zone by design. The collision invariant is on
+    // the margin box: word margin-box bottom must clear both side tops.
+    const wMarginB = parseFloat(getComputedStyle(word).marginBottom) || 0;
+    r.heroStacked = (wb.bottom + wMarginB <= lb.top + 1) && (wb.bottom + wMarginB <= rb.top + 1);
     if (heroAudio) r.heroAudioSize = heroAudio.getBoundingClientRect().width;
   }
   // Context grid top-anchor: the picture must sit at the grid top no
@@ -383,6 +426,53 @@ PROBE = """(() => {
     r.visibleSepCount = seps.filter((s) =>
       getComputedStyle(s).display !== 'none'
       && s.getBoundingClientRect().height > 0).length;
+  }
+  // Vertical-gap audit: glyph-to-reading distances across the hero ->
+  // definition -> sentence stack (real-card shape above). Base-text
+  // Range rects (rt excluded) vs the first rt of the block below.
+  const glyphRectsAll = (rootSel) => {
+    const root = document.querySelector(rootSel);
+    if (!root) return [];
+    const out = [];
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+      acceptNode(n) {
+        if (!n.textContent.trim()) return NodeFilter.FILTER_REJECT;
+        if (n.parentElement && n.parentElement.closest('rt')) return NodeFilter.FILTER_REJECT;
+        return NodeFilter.FILTER_ACCEPT;
+      }
+    });
+    while (walker.nextNode()) {
+      const rg = document.createRange();
+      rg.selectNodeContents(walker.currentNode);
+      for (const q of rg.getClientRects()) out.push(q);
+    }
+    out.sort((a, b) => a.top - b.top || a.left - b.left);
+    return out;
+  };
+  const wordEl = document.querySelector('.word-display');
+  const defEl = document.querySelector('#def, .primary-definition');
+  const sentEl = document.querySelector('#sent, .sentence-japanese');
+  if (wordEl && defEl && sentEl) {
+    const wg = glyphRectsAll('.word-display');
+    const dg = glyphRectsAll('#def, .primary-definition');
+    const sg = glyphRectsAll('#sent, .sentence-japanese');
+    const defRt = defEl.querySelector('rt');
+    const sentRt = sentEl.querySelector('rt');
+    const heroRt = wordEl.querySelector('rt');
+    const band = document.querySelector('.scenic-band');
+    const moreBtnEl = document.querySelector('.more-toggle');
+    if (wg.length && defRt && dg.length)
+      r.gapHeroToDefRt = +(defRt.getBoundingClientRect().top - wg[wg.length - 1].bottom).toFixed(1);
+    if (dg.length && sentRt)
+      r.gapDefToSentRt = +(sentRt.getBoundingClientRect().top - dg[dg.length - 1].bottom).toFixed(1);
+    if (sg.length && moreBtnEl)
+      r.gapSentLastToMore = +(moreBtnEl.getBoundingClientRect().top - sg[sg.length - 1].bottom).toFixed(1);
+    if (heroRt && band)
+      r.gapBandToHeroRt = +(heroRt.getBoundingClientRect().top - band.getBoundingClientRect().bottom).toFixed(1);
+    if (heroRt && backContainer)
+      r.heroRtToContTop = +(heroRt.getBoundingClientRect().top
+        - backContainer.getBoundingClientRect().top
+        - (parseFloat(getComputedStyle(backContainer).borderTopWidth) || 0)).toFixed(1);
   }
   return r;
 })()"""
@@ -834,6 +924,24 @@ def main():
         "sentence-display carries no furigana headroom (front is ruby-free)",
         re.search(r"\.sentence-display[\s\S]{0,800}?var\(--furigana-headroom\)", css_early) is None,
     )
+    # Vertical-gap audit (card 1743543442709): the last-line bottom
+    # half-leading of the hero line box (~0.30em below the glyph em box)
+    # and of the definition box are pulled back with negative margins,
+    # guarded so stacked/wordless heroes (side row is real content there)
+    # never pull the separator into the buttons.
+    check(
+        "hero-header pulls back last-line half-leading (negative margin, guarded)",
+        re.search(r"\.hero-header\s*\{[^}]*margin-bottom:\s*calc\(-0\.30em\)", css_early) is not None
+        and re.search(r"\.hero-header:not\(:has\(\.word-display\)\)[^{]*\.hero-header\.is-long\s*\{[^}]*margin-bottom:\s*0", css_early) is not None,
+    )
+    check(
+        "definition-box pulls back last-line half-leading (negative margin)",
+        re.search(r"\.definition-box\s*\{[^}]*margin:[^;]*calc\(-0\.22em\)", css_early) is not None,
+    )
+    check(
+        "separators carry tight margins (no stacked 8px+8px shelves)",
+        re.search(r"\.card-separator\s*\{[^}]*margin:\s*clamp\(2px", css_early) is not None,
+    )
     check(
         "back stacks long-hero sides below the word (is-long rule)",
         re.search(r"\.hero-header\.is-long\s*\{[^}]*grid-template-areas:\s*\"word word\"\s*\"left right\"", css_early) is not None,
@@ -960,6 +1068,38 @@ def main():
               f"off={wordless_mob.get('btnCenterOff', 999):.1f}px")
         check("wordless back (mobile): no horizontal overflow", not wordless_mob["hOverflow"])
 
+    # ---- Vertical-gap audit: real card 1743543442709 shape ----
+    # Pre-fix measured gaps: hero glyph -> definition rt 63.5px (wide) /
+    # 57.3px (narrow) / 84.2px (mobile, incl. the stacked side row);
+    # definition glyph -> sentence rt 36.1 / 35.0 / 31.9px. Thresholds
+    # sit midway between those and the trimmed stack (~32 / ~23px wide),
+    # with safety floors proving the trim never eats furigana clearance:
+    # hero rt still clears the container top (wide mode sits flush) and
+    # the scenic band bottom (narrow/mobile), and interline clearance is
+    # pinned separately by the wrapped-hero/sentence overlap probes.
+    for glabel, gw, gh, hero_max, def_max in (
+        ("wide", 1440, 900, 40, 28),
+        ("narrow", 900, 900, 38, 28),
+        ("mobile", 412, 892, 72, 26),
+    ):
+        gap = render(REAL_BACK.replace("__CSS__", css), gw, gh)
+        check(f"gap audit ({glabel}): probe returned", gap is not None)
+        if gap:
+            check(f"gap audit ({glabel}): hero glyph -> definition rt <= {hero_max}px",
+                  gap.get("gapHeroToDefRt", 999) <= hero_max,
+                  f"gap={gap.get('gapHeroToDefRt')}px")
+            check(f"gap audit ({glabel}): definition glyph -> sentence rt <= {def_max}px",
+                  gap.get("gapDefToSentRt", 999) <= def_max,
+                  f"gap={gap.get('gapDefToSentRt')}px")
+            check(f"gap audit ({glabel}): hero rt inside container top (flush ok)",
+                  gap.get("heroRtToContTop", -9) >= -0.5,
+                  f"off={gap.get('heroRtToContTop')}px")
+            if glabel != "wide":
+                check(f"gap audit ({glabel}): hero rt clears scenic band bottom (>= 2px)",
+                      gap.get("gapBandToHeroRt", -9) >= 2,
+                      f"gap={gap.get('gapBandToHeroRt')}px")
+            check(f"gap audit ({glabel}): no horizontal overflow", not gap["hOverflow"])
+
     # ---- Back card without picture (single column) ----
     nopic_html = re.sub(r'<div class="context-picture">[\s\S]*?</div>\s*</div>', '</div>', BACK_CARD)
     nopic = render(nopic_html.replace("__CSS__", css), 1440, 900)
@@ -1040,6 +1180,11 @@ def main():
         check("front sentence: no horizontal overflow", not fr["hOverflow"])
         check("front sentence: content-driven (wrapper < 50% viewport)",
               fr["wrapperH"] < 0.5 * fr["viewportH"],
+              f"wrapper={fr['wrapperH']:.0f}")
+        # Front carries no ruby, so its vertical padding is pure shelf:
+        # 12px top/bottom measured ~127px here; trimmed stack ~107px.
+        check("front sentence: no dead vertical padding (wrapper <= 118px)",
+              fr["wrapperH"] <= 118,
               f"wrapper={fr['wrapperH']:.0f}")
 
     # ---- Front listening card ----

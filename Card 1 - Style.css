@@ -4,7 +4,7 @@
  * (Tokyo Night Dark / Aki Paper Light)
  *
  * Source & documentation: https://github.com/cassandre60/anki-japanese-template
- * Version: v1.8.95 — auto-bumped by finish.sh; matches the GitHub release tag
+ * Version: v1.8.96 — auto-bumped by finish.sh; matches the GitHub release tag
  *
  * Front = pure retrieval surface (sentence / word / audio only).
  * Back = strong hierarchy: target → reading → meaning → context →
@@ -62,7 +62,9 @@
   /* Spacing Tokens - Fluid viewport-based (tightened density pass:
      hero-header single row saves one full-width row, so section gaps
      can stay compact without feeling cramped) */
-  --gap-section: clamp(8px, 1.2vh, 14px);
+  /* Section gap above .context-grid only: the separator above it already
+     carries its own margin, so this is a small join, not a second shelf. */
+  --gap-section: clamp(2px, 0.5vh, 6px);
   --gap-block: clamp(6px, 1.2vmin, 12px);
   --block-pad-y: clamp(2px, 0.4vmin, 6px);
   --block-pad-x: clamp(10px, 1.8vmin, 18px);
@@ -218,6 +220,10 @@
   max-width: min(96vw, var(--max-content-width, 1360px));
   margin: 0 auto;
   padding: var(--container-pad-y) var(--container-pad-x);
+  /* Bottom breathing is tighter than top: nothing needs headroom below
+     the last block, and the top token still drives the scenic band's
+     negative margins (§17), so only the bottom edge is overridden. */
+  padding-bottom: clamp(8px, 1.4vh, 16px);
   box-sizing: border-box;
 }
 
@@ -260,7 +266,7 @@
   background: var(--accent-light);
   border: 1px solid var(--card-border);
   padding: 6px 16px;
-  margin: clamp(8px, 1.4vh, 16px) auto 4px auto;
+  margin: clamp(4px, 0.8vh, 8px) auto 4px auto;
   display: inline-flex;
   align-items: center;
   gap: 5px;
@@ -303,7 +309,7 @@
 }
 
 .more-section {
-  margin-top: 8px;
+  margin-top: 4px;
   width: 100%;
 }
 
@@ -436,14 +442,23 @@
 @container anki-card (max-width: 599px) {
   /* Narrow reviewer pane on a wide viewport: same stacking as phones.
      The viewport-media twin in §13 stays as the fallback for WebViews
-     without container-query support. */
-  .hero-header {
+     without container-query support. Stacked: the side row below the
+     word is real content, so the hero pull-back moves onto the word
+     itself (same rule as §13). */
+  /* Descendant selectors: this §4 block precedes the §6 base rules, so
+     plain .hero-header/.word-display would lose the cascade. */
+  .card-wrapper .hero-header {
     grid-template-columns: 1fr 1fr;
     grid-template-areas:
       "word word"
       "left right";
     row-gap: 1px;
     column-gap: 8px;
+    margin-bottom: 0;
+  }
+
+  .card-wrapper .word-display {
+    margin-bottom: calc(-0.30em);
   }
 }
 
@@ -518,7 +533,9 @@
      single/multi-line density untouched. */
   font-size: clamp(1.8rem, 4.2vmin + 0.75rem, 4.2rem);
   line-height: 1.4;
-  padding: 12px 16px;
+  /* The front is ruby-free: vertical padding is a minimal shelf only
+     (the container's own padding frames the card). */
+  padding: 4px 16px;
   text-align: center;
   width: 100%;
   box-sizing: border-box;
@@ -613,6 +630,29 @@
   row-gap: 2px;
   width: 100%;
   margin: 0 auto;
+  /* Last-line pull-back: the hero line box (headroom + 1.15em, §6) parks
+     ~0.30em of half-leading BELOW the glyph em box on the final line —
+     measured 24-30px at desktop sizes, the largest single dead shelf in
+     the stack below the word. A matching negative bottom margin pulls
+     the separator back into that empty zone. The font-size mirrors
+     .word-display purely so this em tracks the hero type scale; every
+     header child sizes in rem/px (freq badge, pitch, audio labels), so
+     nothing else inherits the scale. Guarded below: stacked layouts
+     (is-long, narrow twins, §13) put a real side row under the word and
+     take the pull-back on .word-display instead; wordless heroes have
+     no word line box to reclaim. Interline clearance is untouched —
+     the line-height itself is unchanged (wrapped-hero probe). */
+  font-size: clamp(3.0rem, 5.2vw + 1.2rem, 5.2rem);
+  margin-bottom: calc(-0.30em);
+}
+
+.hero-header:not(:has(.word-display)),
+.hero-header.is-long {
+  margin-bottom: 0;
+}
+
+.hero-header.is-long .word-display {
+  margin-bottom: calc(-0.30em);
 }
 
 /* Empty-shell guard: collapse when neither word nor meta exists */
@@ -700,7 +740,14 @@
   font-weight: 400;
   line-height: calc(var(--furigana-headroom) + 1.15em);
   letter-spacing: 0.06em;
-  padding-top: calc(var(--block-pad-y, 0px) + var(--furigana-headroom));
+  /* First-line top: native ruby overhangs the content top by ~0.25em in
+     Blink's ruby layout, so the full headroom on top of the line-height
+     headroom double-counted ~0.06em; the remainder is the measured
+     clearance that keeps the first rt off the scenic band's fade (§17)
+     on narrow/phone layouts. Wide panes override this entirely (§17b).
+     Line-height (the interline clearance for wrapped heroes) is
+     unchanged. */
+  padding-top: calc(var(--block-pad-y, 0px) + var(--furigana-headroom) - 0.06em);
   padding-bottom: clamp(2px, 0.5vh, 6px);
   margin: 0;
   text-align: center;
@@ -916,7 +963,9 @@
   align-items: center;
   justify-content: center;
   gap: 0;
-  margin: clamp(4px, 0.8vh, 8px) auto;
+  /* Tight shelves: the 12px motif carries its own presence; stacked
+     8px margins above/below each separator were pure dead space. */
+  margin: clamp(2px, 0.4vh, 4px) auto;
   width: 100%;
   max-width: 280px;
   height: 12px;
@@ -1002,7 +1051,12 @@
   line-height: calc(var(--furigana-headroom) + 1em + 0.15em);
   color: var(--text-primary);
   max-width: 68ch;
-  margin: clamp(4px, 0.8vh, 10px) auto 0 auto;
+  /* Top: first-line absolute rt needs nearly the full headroom inside
+     the (clipping) box — kept. Bottom: the final line's half-leading
+     (~0.35em below the glyph em box) is pulled back so the separator
+     below sits ~6px under the glyphs, not a full line-height shelf
+     later; interline clearance (line-height) is untouched. */
+  margin: clamp(2px, 0.4vh, 5px) auto calc(-0.22em) auto;
   padding-top: var(--furigana-headroom);
   width: 100%;
   text-align: center;
@@ -1138,6 +1192,8 @@
 .definition-box.primary-definition.is-media-only {
   max-height: none;
   cursor: default;
+  /* No glyph line box to pull back over an image. */
+  margin-bottom: 0;
 }
 
 .definition-box.primary-definition img,
@@ -1344,7 +1400,12 @@
      rhythm and an unhovered ruby line never opens on hover. */
   line-height: calc(var(--furigana-headroom) + 1.25em);
   padding-top: 0;
-  margin-bottom: clamp(8px, 1.5vmin, 14px);
+  /* Last line already parks its bottom half-leading inside the line
+     box (~0.4em); the margin below is just a small join to what
+     follows (toggle/translation), not another shelf. Interline
+     clearance lives in line-height above — measured 8px at desktop
+     sizes before this change and unchanged by it. */
+  margin-bottom: clamp(2px, 0.6vmin, 5px);
   color: var(--text-primary);
   text-align: center;
 }
@@ -1360,7 +1421,7 @@
   line-height: 1.6;
   color: var(--text-secondary);
   text-align: left;
-  margin-top: 10px;
+  margin-top: 6px;
   padding: clamp(6px, 1vh, 12px) var(--block-pad-x);
   background: var(--warm-accent);
   border-radius: var(--border-radius-sm);
@@ -1371,13 +1432,13 @@
   background-color: var(--accent-light);
   border: 1px solid var(--card-border);
   border-radius: var(--border-radius-md);
-  padding: 10px 16px;
+  padding: 8px 16px;
   cursor: pointer;
   transition: background-color 0.2s ease, border-color 0.2s ease,
               transform 0.15s ease;
   width: 100%;
   max-width: 68ch;
-  margin: 8px auto;
+  margin: 6px auto;
   box-sizing: border-box;
 }
 
@@ -1631,8 +1692,8 @@ ruby:focus-within rt {
    11. FOOTER & SHORTCUT HINTS
    ============================================================================== */
 .extended-def-wrapper {
-  margin-top: 12px;
-  padding-top: 8px;
+  margin-top: 6px;
+  padding-top: 6px;
   border-top: 1px dashed var(--card-border);
 }
 
@@ -1652,8 +1713,8 @@ ruby:focus-within rt {
   justify-content: center;
   flex-wrap: wrap;
   gap: 12px;
-  margin: clamp(6px, 1vh, 12px) auto 4px auto;
-  padding: 6px 12px;
+  margin: clamp(2px, 0.5vh, 6px) auto 4px auto;
+  padding: 3px 12px;
   user-select: none;
   /* Explicit More/C reveal scrolls this bar to the bottom of the viewport;
      keep a small breathing gap below it instead of hard-flushing the edge. */
@@ -1726,7 +1787,7 @@ ruby:focus-within rt {
 
 .source-footer {
   text-align: center;
-  padding: 8px 0 4px;
+  padding: 4px 0 2px;
   font-size: 0.72rem;
   font-weight: 500;
   color: var(--text-muted);
@@ -1738,7 +1799,7 @@ ruby:focus-within rt {
    詳細 ▾ / C like all secondary info): keep its quiet-caption type but
    give it the same block rhythm as its siblings. */
 .more-section .source-footer {
-  margin-top: 10px;
+  margin-top: 6px;
   padding-left: var(--block-pad-x);
   padding-right: var(--block-pad-x);
 }
@@ -1823,6 +1884,10 @@ ruby:focus-within rt {
        sentence like on desktop (~1.9x at 360-500px widths; the old
        4.5vmin slope made it look like a second sentence at ~1.54x). */
     font-size: clamp(2.3rem, 7.4vmin + 1rem, 3.3rem);
+    /* Stacked layout: pull back the word's own last-line half-leading
+       here (the §6 hero-header pull-back is disabled below — the side
+       row under the word is real content on phones). */
+    margin-bottom: calc(-0.30em);
   }
 
   /* Narrow phones: word on its own centered row, the two sides share
@@ -1835,6 +1900,7 @@ ruby:focus-within rt {
       "left right";
     row-gap: 1px;
     column-gap: 8px;
+    margin-bottom: 0;
   }
 
   .hero-side {
@@ -1877,12 +1943,12 @@ ruby:focus-within rt {
   .more-toggle {
     font-size: 0.72rem;
     padding: 5px 12px;
-    margin-top: 8px;
+    margin-top: 4px;
   }
 
   .card-separator {
     max-width: 180px;
-    margin: 4px auto;
+    margin: 2px auto;
   }
 
   .secondary-block {

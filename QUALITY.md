@@ -264,6 +264,18 @@ mechanically verified*. Code implements; tests enforce.
   fields are empty or hold only `<hr>` sentinels). A missing field never
   leaves a dead button or affordance behind.
 - Net rule: no padding, border, or margin may survive an empty field.
+- Vertical rhythm is measured, not guessed (card 1743543442709 audit,
+  enforced by the gap probes in `tests/test_layout.py`): line-heights
+  are **not** trimmed for density — sentence interline clearance
+  measured 8px and wrapped-hero ~4px, so they are already minimal.
+  Instead, last-line half-leading is pulled back with negative margins
+  (hero `-0.30em`, guarded off for stacked/wordless heroes whose side
+  row is real content; definition `-0.22em`, media-only exempt),
+  separator/context/toggle/hint shelves are 2–6px joins, the container
+  bottom edge is tighter than the top, and the ruby-free front carries
+  4px vertical padding. First-line furigana clearance inside the
+  definition box and the wide-pane hero top (§17b, flush by design)
+  are already minimal and must not be trimmed further.
 
 ## Tooling / process invariants
 

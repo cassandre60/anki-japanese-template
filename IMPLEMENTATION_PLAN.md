@@ -223,6 +223,20 @@ T2/T3 are parallelizable; T4 needs T2; T5 needs T3.
   Single-picture rendering unchanged.
   Status: COMPLETE (fail-to-pass probes in `tests/test_yukei.py`).
 
+- **T21 — Vertical-gap audit (card 1743543442709).** Measured forehead-to-
+  furigana stack on the real card in headless Chrome: hero glyph →
+  definition rt was 63.5px (wide) from stacked shelves (hero last-line
+  half-leading, separator margins, definition margin), and definition →
+  sentence rt 36.1px. Line-heights proven already minimal (sentence
+  interline 8px, wrapped hero ~4px) and left untouched; instead
+  last-line half-leading is pulled back (`-0.30em` hero guarded for
+  stacked/wordless, `-0.22em` definition, media-only exempt), separator/
+  context/toggle/hint/container-bottom shelves tightened to 2–6px joins,
+  front vertical padding 12px → 4px, narrow hero first-line double-count
+  trimmed `0.06em`. Gaps now 32.0px / 22.8px (wide); container −72px.
+  Fail-to-pass gap probes in `tests/test_layout.py`; QUALITY space-
+  discipline contract updated. Status: COMPLETE.
+
 ## Roadmap (evolution loop input, not committed scope)
 
 - R1: extra compactor fixtures if Yomitan markup drifts.
