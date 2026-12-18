@@ -255,6 +255,19 @@
         <div class="source-footer">{{edit:Source}}</div>
       {{/Source}}
 
+      <!-- In-card feature reference: quiet, plain-text reminder of the
+           behavior tags and shortcuts. Deliberately NOT a `.secondary-block`
+           (and not matched by initSecondarySection's content gate), so it
+           never keeps the More toggle alive on a card with no secondary
+           content — the empty-collapse rule stays intact. -->
+      <div class="behavior-help" role="note" aria-label="カードの機能">
+        <span class="behavior-help-title">カードの機能</span>
+        <span class="behavior-help-row"><span class="behavior-help-tag">#listening</span> 音声のみ（音声なしは文）</span>
+        <span class="behavior-help-row"><span class="behavior-help-tag">#image</span> 画像のみ（画像なしは文・#listening 優先）</span>
+        <span class="behavior-help-row behavior-help-keys"><kbd>Z</kbd> 振仮名 <kbd>X</kbd> 訳 <kbd>C</kbd> 詳細 <kbd>F</kbd> 全振仮名</span>
+        <span class="behavior-help-row">画像は音声なし・復習365日以上は単語のみ（PC）</span>
+      </div>
+
     </div>
 
     <!-- Two-way "詳細 ▾" / "閉じる ▴" toggle -->

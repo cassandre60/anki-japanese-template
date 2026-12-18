@@ -375,15 +375,11 @@ PROBE = """(() => {
       r.frontImg2Gap = +(frontImg2.getBoundingClientRect().top - ib.bottom).toFixed(1);
     }
   }
+  // Front purity: the image view carries no generated hint/overlay chrome.
   const imageView = document.querySelector('.image-view');
   if (imageView) {
-    const hintCs = getComputedStyle(imageView, '::after');
-    r.imgHintContent = hintCs.content || '';
-    r.imgHintFont = parseFloat(hintCs.fontSize) || 0;
-  }
-  const promotedEl = document.querySelector('.image-source-promoted');
-  if (promotedEl) {
-    r.imgHintPromoted = getComputedStyle(promotedEl, '::after').content || '';
+    r.imgAfterContent = getComputedStyle(imageView, '::after').content || '';
+    r.imgPaddingX = parseFloat(getComputedStyle(imageView).paddingLeft) || 0;
   }
   // Context grid: picture beside the sentence on wide screens.
   const ctxPic = document.querySelector('.context-picture');
@@ -1265,10 +1261,10 @@ def main():
         check("front image: second picture stacks below the first (small gap)",
               4 <= fi.get("frontImg2Gap", -1) <= 20,
               f"gap={fi.get('frontImg2Gap')}")
-        check("front image: discreet tap-to-enlarge hint (generated, >= 12px)",
-              "タップで拡大" in (fi.get("imgHintContent") or "")
-              and fi.get("imgHintFont", 0) >= 12,
-              f"hint={fi.get('imgHintContent')!r} font={fi.get('imgHintFont')}")
+        check("front image: no generated chrome on the front (no hint text)",
+              not (fi.get("imgAfterContent") or "").strip("none\"' ")
+              or fi.get("imgAfterContent") == "none",
+              f"after={fi.get('imgAfterContent')!r}")
 
     fim = render(FRONT_IMAGE.replace("__CSS__", css), 412, 900)
     check("front image (mobile): probe returned", fim is not None)
@@ -1291,9 +1287,10 @@ def main():
               and fip.get("frontImgW", 0) >= 0.85 * fip.get("frontContW", 0)
               and fip.get("frontImgW", 0) <= fip.get("frontContW", 0) + 1,
               f"aspect={fip.get('frontImgAspect')} imgW={fip.get('frontImgW')} contW={fip.get('frontContW')}")
-        check("front image promoted: discreet tap-to-enlarge hint present",
-              "タップで拡大" in (fip.get("imgHintPromoted") or ""),
-              f"hint={fip.get('imgHintPromoted')!r}")
+        check("front image promoted: no generated chrome on the front",
+              not (fip.get("imgAfterContent") or "").strip("none\"' ")
+              or fip.get("imgAfterContent") == "none",
+              f"after={fip.get('imgAfterContent')!r}")
 
     # ---- Wrapped-furigana edge case (long grouped ruby, 2-line wrap) ----
     # Hero: .word-display rt is always visible by product CSS, so a plain

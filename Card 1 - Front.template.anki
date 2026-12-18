@@ -198,7 +198,18 @@
         {{/Frequency}}
 
         {{^Frequency}}
-        <!-- Sentence Audio available: only rendered on pure listening cards (no glosses, no frequency) -->
+        <!-- Sentence Audio available: only rendered on pure listening cards
+             (no glosses, no frequency). The image case (empty Sentence +
+             Picture) must render NO raw audio field at all — Anki's own
+             reviewer auto-plays any [sound:...] in the front HTML at card
+             load, before any script could remove the view, and image cards
+             must stay silent on the front (audio remains on the back).
+             Hence the two audio branches below: Sentence present (a text
+             sentence keeps the classic listening front, raw field as
+             before) and Sentence absent + Picture absent (legacy listening
+             shape, raw field as before). Sentence absent + Picture
+             present renders the image view only. -->
+        {{#Sentence}}
         {{#Sentence Audio}}
           <div class="listening-view classic-listening-view">
             <div class="audio-btn-wrapper">
@@ -234,10 +245,48 @@
           </div>
         {{/Word Audio}}
         {{/Sentence Audio}}
+        {{/Sentence}}
 
         {{^Sentence}}
           {{#Picture}}
             <div class="image-view classic-image-view" style="display: none;">{{Picture}}</div>
+          {{/Picture}}
+          {{^Picture}}
+        {{#Sentence Audio}}
+          <div class="listening-view classic-listening-view">
+            <div class="audio-btn-wrapper">
+              <button type="button" class="circular-audio-btn large-audio-btn" title="音声再生" aria-label="音声再生" onclick="playCircularAudio(this)">
+                <svg class="audio-progress-ring" viewBox="0 0 80 80">
+                  <circle class="ring-bg" cx="40" cy="40" r="36" />
+                  <circle class="ring-fill" cx="40" cy="40" r="36" stroke-dasharray="226.19" stroke-dashoffset="226.19" />
+                </svg>
+                <span class="audio-btn-content">
+                  <span class="audio-btn-label">文</span>
+                </span>
+              </button>
+              <span class="raw-audio-source" aria-hidden="true">{{Sentence Audio}}</span>
+            </div>
+          </div>
+        {{/Sentence Audio}}
+
+        {{^Sentence Audio}}
+        {{#Word Audio}}
+          <div class="listening-view classic-listening-view">
+            <div class="audio-btn-wrapper">
+              <button type="button" class="circular-audio-btn large-audio-btn" title="音声再生" aria-label="音声再生" onclick="playCircularAudio(this)">
+                <svg class="audio-progress-ring" viewBox="0 0 80 80">
+                  <circle class="ring-bg" cx="40" cy="40" r="36" />
+                  <circle class="ring-fill" cx="40" cy="40" r="36" stroke-dasharray="226.19" stroke-dashoffset="226.19" />
+                </svg>
+                <span class="audio-btn-content">
+                  <span class="audio-btn-label">言葉</span>
+                </span>
+              </button>
+              <span class="raw-audio-source" aria-hidden="true">{{Word Audio}}</span>
+            </div>
+          </div>
+        {{/Word Audio}}
+        {{/Sentence Audio}}
           {{/Picture}}
         {{/Sentence}}
 

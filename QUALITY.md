@@ -59,8 +59,14 @@ mechanically verified*. Code implements; tests enforce.
   check. Front images are readable, never scenic: no blur, crop,
   `object-fit`, or filter (the §17 pipeline stays back-only); tap/click
   (or Enter/Space on the focused image) opens the shared lightbox, any
-  click or `Escape` closes it, and the only front chrome is the quiet
-  generated tap-to-enlarge hint under the image.
+  click or `Escape` closes it. The image is the whole front: no hint
+  text, caption, or other front chrome is drawn — only the zoom cursor
+  and an accessible label.
+- Image cards stay **silent on the front**: the image case (empty
+  `Sentence` + `Picture`) renders no raw `{{Sentence Audio}}` /
+  `{{Word Audio}}` field, because Anki's reviewer auto-plays any
+  `[sound:...]` in the front HTML at card load before any script can
+  remove a view. Audio remains on the back.
 - Listening and image cards never enter Mature Word Mode and skip all
   interval retrieval.
 - Interval has no `{{Interval}}` marker and no `note:` search clause

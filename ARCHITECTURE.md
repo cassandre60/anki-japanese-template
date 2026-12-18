@@ -85,8 +85,10 @@ still lives on the back); a decorative `Picture` on a text sentence never
 triggers it. `hasUsableImage` requires an `<img>` with a real `src`;
 no usable image → sentence front. Exactly one image source stays visible,
 image/listening fronts skip Mature Word Mode, and tap/click opens the
-shared lightbox (front images are focusable buttons; a quiet
-generated `タップで拡大` hint is the only front chrome).
+shared lightbox (front images are focusable buttons; no hint text or
+other front chrome — the image is the whole front). The image branch
+renders **no raw audio field**, so Anki's load-time autoplay never fires
+on an image card; classic-listening cards keep theirs.
 Interval retrieval is **desktop-only** via a single **content-search**
 path (the live `guiCurrentCard` reviewer read was removed — reviewer and
 Browse previewer now share the identical code path):

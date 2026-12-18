@@ -80,9 +80,15 @@ the revealed sentence plays after a listening review.
   crop pipeline. Tap/click (or Enter/Space on the focused image) opens
   the shared lightbox (`.lightbox-overlay`, any-click/`Escape` close,
   focus returned, leftover overlays cleaned on DOM re-use). The only
-  front chrome is the quiet generated hint `タップで拡大` under the image
-  (muted token, 12px floor) — the critical affordance must be
-  discoverable in-template, not only in docs.
+  front gains **no text chrome at all** (an invented hint line was
+  rejected by the maintainer: the image is the whole front — the
+  affordance is the zoom cursor plus an accessible label only).
+- **No audio on the front for image cards.** Anki's reviewer auto-plays
+  any raw `[sound:...]` field in the front HTML at card load, before JS
+  can remove a view. The image case (empty `Sentence` + `Picture`)
+  therefore renders no audio field; the two classic-listening arms
+  (text `Sentence`, and empty `Sentence` without `Picture`) keep the raw
+  field and their existing behavior byte-for-byte.
 - **No new field, back unchanged.** `Sentence (furigana)` stays
   back-only; the back transcription is the post-flip check.
 

@@ -247,11 +247,17 @@ T2/T3 are parallelizable; T4 needs T2; T5 needs T3.
   classic-listening, a decorative `Picture` beside text never triggers.
   `hasUsableImage` gate with sentence fallback, exactly-one-surface
   cleanup, mature-mode skip, cloze textless-image guard, §12b readable
-  uncropped presentation with front lightbox + discreet generated
-  tap-to-enlarge hint. Deck audit (2,726 notes classified): the example
+  uncropped presentation with front lightbox and no text chrome (an
+  invented hint line was removed on maintainer feedback); the image
+  case renders no raw audio field (no load-time autoplay). Deck audit
+  (2,726 notes classified): the example
   shape (card 1797614608632) is unique; the 102 pure text+audio+`Picture`
-  listening cards are preserved. Fail-to-pass resolver/cloze/layout
-  probes. Status: COMPLETE (targeted suites green: templates 163,
+  listening cards are preserved. Maintainer feedback follow-ups: the
+  invented front hint was removed, the image case renders no raw audio
+  field (no load-time autoplay), a quiet in-card feature reference
+  (behavior tags + shortcuts) lives inside the back's More section, and
+  `README.md` documents every feature in detail. Fail-to-pass
+  resolver/cloze/layout probes. Status: COMPLETE (targeted suites green: templates 171,
   front-modes 84, layout 154, cloze 28, mature 6; full `./verify` runs
   as the finish.sh gate; released with this commit).
 

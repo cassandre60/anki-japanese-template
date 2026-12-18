@@ -329,10 +329,59 @@ def main():
           re.search(r"\.image-view img[^{]*\{[^}]*max-width:\s*100%", seg) is not None
           and "height: auto" in seg
           and "blur(" not in seg and "object-fit" not in seg and "filter:" not in seg)
-    check("CSS §12b: discreet tap-to-enlarge hint (12px muted floor) + zoom cursor + mobile padding",
-          'content: "タップで拡大"' in seg
+    check("CSS §12b: no hint chrome on the front image (image is the whole front)",
+          'content: "タップで拡大"' not in css
+          and "content:" not in seg
           and "cursor: zoom-in" in seg
           and ".image-view" in css[css.find("13. MOBILE"):])
+    # Image cards must stay silent on the front: Anki's reviewer auto-plays
+    # any raw audio field in the front HTML at card load, before JS runs, so
+    # the image case (empty Sentence + Picture) must not render one at all.
+    pure_branch = front[front.find("{{^Frequency}}"):]
+    img_case_region = pure_branch[pure_branch.find("{{^Sentence}}"):]
+    no_picture_arm_start = img_case_region.find("{{^Picture}}")
+    image_only_arm = img_case_region[:no_picture_arm_start] if no_picture_arm_start > -1 else img_case_region
+    check("Front: image case renders no raw audio field on the front (no autoplay)",
+          no_picture_arm_start > 0
+          and "{{Sentence Audio}}" not in image_only_arm
+          and "{{Word Audio}}" not in image_only_arm
+          and "classic-image-view" in image_only_arm)
+    check("Front: classic listening keeps its raw audio field (text / no-Picture shapes)",
+          re.search(r"\{\{\^Picture\}\}[\s\S]*?\{\{#Sentence Audio\}\}[\s\S]*?\{\{Sentence Audio\}\}",
+                    pure_branch) is not None
+          and re.search(r"\{\{#Sentence\}\}[\s\S]*?\{\{#Sentence Audio\}\}[\s\S]*?\{\{Sentence Audio\}\}",
+                        pure_branch) is not None)
+
+    # --- 6h. In-card feature reference (back card, inside More) ---
+    help_match = re.search(r'<div class="behavior-help"[\s\S]*?</div>', back)
+    more_open = back.find('class="more-section"')
+    more_toggle = back.find('class="more-toggle"')
+    check("Back: in-card feature reference exists inside .more-section",
+          help_match is not None
+          and 0 <= more_open < help_match.start() < more_toggle)
+    if help_match:
+        help_src = help_match.group(0)
+        check("Back: feature reference lists the #listening and #image behavior tags",
+              'class="behavior-help-tag">#listening</span>' in help_src
+              and 'class="behavior-help-tag">#image</span>' in help_src)
+        check("Back: feature reference lists the Z/X/C/F shortcuts",
+              all(f"<kbd>{key}</kbd>" in help_src for key in "ZXCF"))
+        check("Back: feature reference never lists R (Anki-owned)",
+              "<kbd>R</kbd>" not in help_src and ">R<" not in help_src)
+        # Empty-collapse guard: the help must not count as secondary content,
+        # or More would stay alive on otherwise-secondary-free cards.
+        check("Back: feature reference does not defeat More empty-collapse",
+              "secondary-block" not in help_src
+              and "extended-full" not in help_src
+              and "source-footer" not in help_src
+              and re.search(
+                  r"if \(!section\.querySelector\('\.secondary-block, \.extended-full, "
+                  r"\.source-footer, template\.extended-full-tpl'\)\)", back) is not None)
+    help_css = re.search(r"\.behavior-help\s*\{([^}]*)\}", css)
+    check("CSS: .behavior-help is muted 12px chrome (--text-muted, 0.75rem)",
+          help_css is not None
+          and "var(--text-muted)" in help_css.group(1)
+          and re.search(r"font-size:\s*(?:0\.75rem|12px)", help_css.group(1)) is not None)
 
     # --- 7. Font sizing source-of-truth ---
     check("Back: no JS font-scaler overriding CSS (inline fontSize ban)",
