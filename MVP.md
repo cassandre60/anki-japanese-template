@@ -21,9 +21,12 @@ compact informative back, and a one-command sync → export → release loop.
 
 - Front: pure retrieval surface — sentence / Expression fallback,
   Frequency-legacy sentence path, cloze-trio rebuild (never when the trio
-  is already contained in the sentence), pure audio-only listening
+  is already contained in the sentence, never over an image-only
+  sentence), pure audio-only listening
   cards (usable audio required; `#listening` without audio falls back to
-  sentence), Mature Word Mode (interval-gated, desktop-only AnkiConnect
+  sentence), image sentence cards (Sentence image-only, `#image` tag
+  with usable image, or pure empty-Sentence + `Picture`; usable image
+  required, else sentence; tap/click enlarges on the front), Mature Word Mode (interval-gated, desktop-only AnkiConnect
   content search — one fallback-only path for reviewer and Browse
   previewer (live `guiCurrentCard` read removed), mobile intentionally
   degrades
@@ -62,7 +65,9 @@ compact informative back, and a one-command sync → export → release loop.
 - `./verify` passes (compactor + template invariants; layout checks when
   Chrome is present).
 - A real user can complete: import → review sentence card → review mature
-  word card → review listening card → expand definition/translation/image →
+  word card → review listening card → review image card (read the whole
+  image, tap to enlarge, check against the back transcription) → expand
+  definition/translation/image →
   edit locally → `./finish.sh` → updated cards + tagged release.
 - No horizontal overflow, no viewport-fill dead space, furigana never shifts
   layout, audio never overlaps, failures always degrade to the sentence front.

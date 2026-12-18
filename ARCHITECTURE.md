@@ -40,6 +40,10 @@ Definition / Extended definition? ──yes──→ sentence-display (zero audi
         │ no
 Frequency (legacy)? ──yes──→ sentence-display (zero audio)
         │ no
+Sentence image-only (img, no text)? ──yes──→ image front (promoted
+        │ no                                    screenshot; ADR 009)
+pure + empty Sentence + Picture? ──yes──→ image front (classic view)
+        │ no
 Sentence Audio? ──yes──→ listening-view (audio-only card)
         │ no
 sentence-display fallback
@@ -71,6 +75,18 @@ binds to `{{Sentence Audio}}` (label 文), falling back to `{{Word Audio}}`
 (label 言葉) — never the hardcoded `play:a:0`. `#listening` + no usable
 audio falls back to the normal sentence front; dead/duplicate views are
 removed so exactly one listening button is ever visible.
+**Image Policy (ADR 009)**: the same synchronous resolver also decides the
+image front — explicit `#image` with a usable image (`Sentence` screenshot
+first, else `Picture`), a `Sentence` that is image-only (promoted in
+place, never cloze-rebuilt), or the pure empty-`Sentence` + usable
+`Picture` shape. Priority: the explicit `#listening` tag outranks every
+image trigger; image triggers outrank the classic-listening shape (audio
+still lives on the back); a decorative `Picture` on a text sentence never
+triggers it. `hasUsableImage` requires an `<img>` with a real `src`;
+no usable image → sentence front. Exactly one image source stays visible,
+image/listening fronts skip Mature Word Mode, and tap/click opens the
+shared lightbox (front images are focusable buttons; a quiet
+generated `タップで拡大` hint is the only front chrome).
 Interval retrieval is **desktop-only** via a single **content-search**
 path (the live `guiCurrentCard` reviewer read was removed — reviewer and
 Browse previewer now share the identical code path):
@@ -148,7 +164,9 @@ centered word | right meta; stacked on narrow; freq/pitch/audio split sides), **
 ruby distribution, §9b full-card furigana mode, §10 media/lightbox,
 §11 footer + clickable shortcut hint bar (kept on mobile as ≥44px
 touch targets),
-§12 listening (inert until `.listening-mode`), §13 mobile,
+§12 listening (inert until `.listening-mode`), §12b image front
+(inert until `.image-mode`; uncropped readable images, promoted
+image-only sentences, discreet generated enlarge hint), §13 mobile,
 §14 deletable Fuji backdrop, §15 reduced motion (+ blur kill),
 §16 card entrance (single 0.15s settle, no stagger; killed by §15),
 §17 Yūkei scenic band (photo mode with illustrated fallback; wide-pane
@@ -206,6 +224,12 @@ entity graph exists beyond what is shown.
   blurred photo/fallback treatment; the dark card's controls take the cool
   blue/purple accent. Phones and narrow panes keep the top band unchanged.
   One `Picture` reference and one lightbox/focus stop are preserved.
+- **009** Image sentence front: a fourth front mode beside
+  sentence/word/listening. Triggers are shape/tag-based over the existing
+  `Sentence`/`Picture` fields (no new field): `Sentence` image-only,
+  `#image` with a usable image, or pure empty-`Sentence` + `Picture`.
+  Priority and fallback mirror Listening Policy B; the back is unchanged
+  (transcription is the check).
 
 ## Evolution rule
 

@@ -287,8 +287,10 @@ def note_guid(field_values, tags):
 def plain_ref_ords(qfmt, field_names):
     """Field ords plain-referenced in the front template (the model's req).
 
-    Reproduces exactly what Anki computes for this note type (verified
-    against a real Anki 25.x export: [[0, "any", [0, 4, 6, 11, 15, 16, 17]]]).
+    Reproduces exactly what Anki computes for this note type. Verified
+    against real Anki 25.x exports: [[0, "any", [0, 4, 6, 11, 15, 16, 17]]]
+    (2026-11-12) and, after the front gained its image-front references,
+    [[0, "any", [0, 4, 6, 8, 11, 15, 16, 17]]] (2026-12-18).
     Conditional markers ({{#f}}, {{/f}}, {{^f}}) are not plain references;
     modifier prefixes (e.g. `edit:`) are stripped.
     """

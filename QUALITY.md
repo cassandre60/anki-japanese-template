@@ -42,8 +42,27 @@ mechanically verified*. Code implements; tests enforce.
   first audio field = Word Audio on listening cards). Word Audio is the
   fallback when Sentence Audio is absent. The label matches what plays
   (文 for sentence audio, 言葉 for word audio).
-- Listening cards never enter Mature Word Mode and skip all interval
-  retrieval.
+- **Image front (ADR 009)**: activates only when a usable image exists —
+  an `<img>` with a non-empty, non-sentinel `src` — via, in priority
+  order: (1) the explicit `#listening` tag + usable audio still wins
+  over every image trigger; (2) a `Sentence` that is image-only (an
+  `<img>` and no text) is promoted in place as the sole front content,
+  in any gloss state; (3) `#image` + usable `Picture`; (4) the pure
+  shape (no Definition/Extended definition/Frequency, empty `Sentence`,
+  usable `Picture`). Image triggers outrank the classic-listening shape
+  (the audio remains on the back). A `Picture` beside a text sentence
+  never triggers the image front untagged — that shape is the classic
+  listening card. `#image` without a usable image falls back to the
+  sentence front; the resolver removes every dead/duplicate image and
+  listening view so exactly one test surface is ever visible. The front
+  never renders `Sentence (furigana)`; the back transcription is the
+  check. Front images are readable, never scenic: no blur, crop,
+  `object-fit`, or filter (the §17 pipeline stays back-only); tap/click
+  (or Enter/Space on the focused image) opens the shared lightbox, any
+  click or `Escape` closes it, and the only front chrome is the quiet
+  generated tap-to-enlarge hint under the image.
+- Listening and image cards never enter Mature Word Mode and skip all
+  interval retrieval.
 - Interval has no `{{Interval}}` marker and no `note:` search clause
   (`{{Type}}` is the scheduling type, not the model): desktop uses
   AnkiConnect only; the mobile path makes **no interval request at all** —
@@ -68,8 +87,10 @@ mechanically verified*. Code implements; tests enforce.
   guarantee. Scoped to the front (`.card-wrapper:not(.back-card)`), so the
   back card is unaffected. A mature card must never paint the sentence first
   and then swap to the bare word.
-- Cloze rebuild fires only when Sentence lacks `<b>`/`<strong>` **and** the
-  full prefix/body/suffix trio is non-empty. A fuller sentence that already
+- Cloze rebuild fires only when Sentence lacks `<b>`/`<strong>`, the
+  full prefix/body/suffix trio is non-empty, **and** the sentence carries
+  text (an image-only sentence is never replaced by trio text — it is
+  the image front's test surface). A fuller sentence that already
   contains the trio is never replaced by a cloze fragment of itself
   (Yomitan cloze fields hold only a context window); its cloze-body target
   is highlighted in place with `<b>` instead. Rebuild uses `<b>`.
@@ -230,7 +251,13 @@ mechanically verified*. Code implements; tests enforce.
 - Compactor hide rules all scoped to `.primary-definition`; the full
   extended definition (`.extended-full` inside More) stays untouched.
 - Word-mode swap rules exist and never touch `.listening-view`; the
-  listening-view is inert until `.listening-mode` activates it.
+  listening-view is inert until `.listening-mode` activates it. The
+  image-view (§12b) is likewise inert until `.image-mode`; in that mode
+  every `.sentence-display` except the promoted image-only one
+  (`.image-source-promoted`) and the front word display are hidden, and
+  front images size by `width: 100%` + `height: auto` only (full content
+  width at natural aspect — a smaller screenshot is upscaled to the
+  container width so its text stays readable).
 - `:focus-visible` indicators and `prefers-reduced-motion` present.
 - Accent color is reserved for target highlighting and interactive
   states; frequency indicator uses semantic tier colors (--freq-*).

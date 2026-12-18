@@ -70,23 +70,39 @@ off-screen context to be solvable is a bad mine and should be re-mined.
    audio exists** (Sentence Audio, or Word Audio fallback) — without
    usable audio it falls back to the normal sentence front. Normal cards
    are completely unaffected and have zero audio on front.
-4. **Expand information on demand.** Secondary info (translation,
+4. **Review image card.** Cards whose test is reading an image (a
+   screenshot sentence: `Sentence` holds only an image, no text) show
+   **only the image** on the front; passing means reading and
+   understanding all Japanese text in the image. The back reveals the
+   transcription (`Sentence (furigana)` / `Sentence` / `Expression`)
+   for checking, exactly as the listening back reveals the sentence.
+   Deliberate image cards are marked with the `#image` tag, which
+   works whatever field holds the image (`Sentence` screenshot first,
+   otherwise `Picture`); the pure empty-`Sentence` + `Picture` shape
+   also activates without a tag. No usable image → sentence front.
+5. **Expand information on demand.** Secondary info (translation,
    extended definition, additional context, kanji/general notes) sits
    behind one quiet `More ▾` toggle; `T` reveals the translation, `F`
    toggles full-card furigana on the back, picture opens the lightbox.
-5. **Install / update.** Import the release `.apkg`, or push local
+6. **Install / update.** Import the release `.apkg`, or push local
    templates/CSS to the live profile and re-export via `finish.sh`.
 
 ## Functional requirements
 
-- Front modes (in priority order): Definition/Extended-definition →
+- Front modes (in priority order at the resolver): explicit `#listening`
+  tag + usable audio → listening front; image sentence cards (Sentence
+  image-only, `#image` tag with a usable image, or the pure
+  empty-Sentence + usable-`Picture` shape — ADR 009) → only the image,
+  readable and uncropped, tap/click to enlarge; Definition/Extended-definition →
   sentence; legacy Frequency-only → sentence; pure listening cards (no
   Definition, no Extended-definition, no Frequency, usable audio present)
-  → large circular audio button; `#listening` + no usable audio falls
-  back to sentence; cloze trio rebuild when Sentence lacks `<b>`, with an
+  → large circular audio button; `#listening`/`#image` without a usable
+  asset falls back to sentence; cloze trio rebuild when Sentence lacks `<b>`, with an
   already-contained trio highlighted in place instead of replacing the
-  fuller sentence; mature
-  interval-gated word-only front. Normal cards NEVER render or play audio
+  fuller sentence (an image-only Sentence is never rebuilt over);
+  mature
+  interval-gated word-only front (listening and image fronts skip it).
+  Normal cards NEVER render or play audio
   on the front. The sentence front is the universal fallback for every
   failure path.
 - Back hierarchy: a compact Yūkei scenic band on phone/narrow panes (the
@@ -119,6 +135,9 @@ off-screen context to be solvable is a bad mine and should be re-mined.
   wrapper, navigating to the next card cleans it up automatically with no
   leaks to the front or next card; `#listening` forces listening
   behavior (requires usable audio, else falls back to sentence);
+  `#image` forces the image front (requires a usable image in
+  `Sentence` or `Picture`, else falls back to sentence; when both
+  `#listening` and `#image` are present, `#listening` wins);
   extensible for future behavior-related tags without card redesign.
 - Tooling: `sync_to_anki.py` pushes Front/Back/CSS with a pre-sync snapshot
   to `backups/<timestamp>/`; releases are runner-built (ADR 007): `finish.sh`

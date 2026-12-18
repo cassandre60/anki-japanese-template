@@ -237,6 +237,24 @@ T2/T3 are parallelizable; T4 needs T2; T5 needs T3.
   Fail-to-pass gap probes in `tests/test_layout.py`; QUALITY space-
   discipline contract updated. Status: COMPLETE.
 
+- **T22 — Image sentence front (ADR 009).** Fourth front mode beside
+  sentence/word/listening: the front shows only the image (read all its
+  Japanese text to pass) and the back transcription is the check.
+  Triggers over existing fields, no new field: image-only `Sentence`
+  (promoted in place), `#image` + usable image (`Sentence` screenshot
+  first, else `Picture`), pure empty-`Sentence` + `Picture`; explicit
+  `#listening` outranks all image triggers, image triggers outrank
+  classic-listening, a decorative `Picture` beside text never triggers.
+  `hasUsableImage` gate with sentence fallback, exactly-one-surface
+  cleanup, mature-mode skip, cloze textless-image guard, §12b readable
+  uncropped presentation with front lightbox + discreet generated
+  tap-to-enlarge hint. Deck audit (2,726 notes classified): the example
+  shape (card 1797614608632) is unique; the 102 pure text+audio+`Picture`
+  listening cards are preserved. Fail-to-pass resolver/cloze/layout
+  probes. Status: COMPLETE (targeted suites green: templates 163,
+  front-modes 84, layout 154, cloze 28, mature 6; full `./verify` runs
+  as the finish.sh gate; released with this commit).
+
 ## Roadmap (evolution loop input, not committed scope)
 
 - R1: extra compactor fixtures if Yomitan markup drifts.

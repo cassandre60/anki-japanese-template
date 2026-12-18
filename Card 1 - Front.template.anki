@@ -19,6 +19,14 @@
          whose Sentence has no <b> but carries the whole context) is never
          replaced by a cloze fragment, and the target is never left
          unmarked.
+       - Image (ADR 009): image sentence front when a usable image exists —
+         Sentence is image-only (promoted in place), or #image tag with a
+         usable Picture, or the pure empty-Sentence + Picture shape.
+         Explicit #listening tag outranks image shapes; image shapes
+         outrank the classic listening shape; a decorative Picture beside
+         a text sentence never triggers it. No usable image → sentence
+         front. Image fronts skip Mature Word Mode, show only the
+         readable uncropped image, and tap/click enlarges it.
        - Frequency legacy: No definitions but Frequency present (old cards with deleted glosses) → usual sentence, never the audio button.
        - Fallback: Shows Sentence / Expression if both definitions and audio are missing.
 - Mature Word Mode (desktop only): If the card interval >= LONG_INTERVAL_DAYS
@@ -88,6 +96,9 @@
          5. AnkiDroid uses href="playsound:a:N" -->
     {{#Tags}}
       <div class="tags-probe" hidden>{{Tags}}</div>
+      {{#Picture}}
+        <div class="image-view tag-image-view" style="display: none;">{{Picture}}</div>
+      {{/Picture}}
       {{#Sentence Audio}}
         {{#Word Audio}}
           <div class="listening-view tag-listening-view" style="display: none;">
@@ -224,6 +235,12 @@
         {{/Word Audio}}
         {{/Sentence Audio}}
 
+        {{^Sentence}}
+          {{#Picture}}
+            <div class="image-view classic-image-view" style="display: none;">{{Picture}}</div>
+          {{/Picture}}
+        {{/Sentence}}
+
         <!-- Bulletproof Fallback: always rendered on the pure listening
              shape, independent of the audio field's content. An Anki
              field-presence conditional only tests emptiness, so a field
@@ -254,6 +271,11 @@
     try {
       document.querySelectorAll('.tags-bar').forEach(function(b) {
         if (b.parentNode) b.parentNode.removeChild(b);
+      });
+      /* A front lightbox lives on document.body (back precedent), so a
+         leftover overlay must be swept here too, not only on pagehide. */
+      document.querySelectorAll('.lightbox-overlay').forEach(function(o) {
+        if (o.parentNode) o.parentNode.removeChild(o);
       });
     } catch (_) {}
 
@@ -338,7 +360,7 @@
          previous card; either class hides the sentence front. Clear them
          synchronously, before anything is painted, so a stale class can
          never blank this card. The resolver/finally set the correct one. */
-      wrapper.classList.remove('listening-mode', 'word-mode');
+      wrapper.classList.remove('listening-mode', 'word-mode', 'image-mode');
 
       let wordMode = false;
       let interval = null;
@@ -447,6 +469,10 @@
 
         if (clozePre && clozeMid && clozeSuf) {
           container.querySelectorAll('.sentence-display').forEach((sd) => {
+            /* Image-only sentences (ADR 009): a screenshot sentence has
+               an image but no text — never rebuild trio text over it,
+               which would wipe the image (the promoted image front). */
+            if (sd.querySelector('img') && !(sd.textContent || '').trim()) return;
             if (!sd.querySelector('b, strong')) {
               /* Whitespace-insensitive containment: <br> contributes
                  nothing to textContent and field spacing can differ, so
@@ -490,7 +516,7 @@
         console.warn('[Blank Collapse]', blankErr);
       }
 
-      /* --- LISTENING RESOLVER (Policy B) ---
+      /* --- LISTENING + IMAGE RESOLVER (Policy B) ---
          A card activates the listening front ONLY when usable audio exists:
          1. #listening tag (deliberate exercise): the tag-listening-view must
             have a real .raw-audio-source (Sentence Audio, or Word Audio as
@@ -508,10 +534,29 @@
          tag-listening-view and a classic-listening-view for the same audio;
          the resolver keeps only the active one and removes every dead/
          duplicate view, plus strips any listening view whose audio source
-         is empty or not playable. */
+         is empty or not playable.
+
+         IMAGE FRONT (ADR 009) — the visual analogue: the front shows
+         only the image; passing means reading all Japanese text in it.
+         Priority after the explicit #listening tag (which always wins):
+         1. Sentence is image-only (an img with a usable src and no
+            text) — the sentence display is promoted in place, in any
+            gloss state. This screenshot-sentence shape outranks the
+            classic listening shape (the audio stays on the back).
+         2. #image tag with a usable Picture (tag-image-view).
+         3. Pure shape (no Definition / Extended definition /
+            Frequency), empty Sentence, usable Picture
+            (classic-image-view; the markup branch encodes the shape).
+         A decorative Picture beside a text sentence never triggers
+         the image front untagged — that is the classic listening
+         card. No usable image anywhere → the normal sentence front.
+         Exactly one test surface is ever visible: every
+         dead/duplicate listening and image view is removed. Image
+         fronts skip Mature Word Mode exactly like listening fronts. */
       const tagsProbe = container.querySelector('.tags-probe');
       const tagText = tagsProbe ? (tagsProbe.textContent || '') : '';
       const hasListeningTag = /(^|[\s:#])listening([\s:#]|$)/i.test(tagText);
+      const hasImageTag = /(^|[\s:#])image([\s:#]|$)/i.test(tagText);
       const tagView = container.querySelector('.tag-listening-view');
       const classicView = container.querySelector('.classic-listening-view');
 
@@ -545,27 +590,161 @@
       const tagPlayable = hasListeningTag && hasUsableAudio(tagView) &&
         (!classicView || hasUsableAudio(classicView));
 
+      /* Usable image = an img element with a real src, never sentinel
+         text or an empty src. Load success is deliberately NOT gated
+         on: the resolver runs synchronously before the image may have
+         downloaded, so a slow-but-valid image must not lose the
+         image front. */
+      const hasUsableImage = (scope) => {
+        if (!scope) return false;
+        const imgs = scope.querySelectorAll('img');
+        for (let i = 0; i < imgs.length; i++) {
+          const src = (imgs[i].getAttribute('src') || '').trim();
+          if (src && !/^(null|undefined)$/i.test(src)) return true;
+        }
+        return false;
+      };
+      const tagImageView = container.querySelector('.tag-image-view');
+      const classicImageView = container.querySelector('.classic-image-view');
+      const sentenceDisplays = Array.prototype.slice.call(
+        container.querySelectorAll('.sentence-display'));
+      /* Screenshot-sentence signature: an <img> and no text at all. */
+      const imageSentenceDisplay = sentenceDisplays.find((sd) =>
+        hasUsableImage(sd) && !(sd.textContent || '').trim()) || null;
+      const tagImageUsable = hasImageTag && hasUsableImage(tagImageView);
+      const classicImageUsable = hasUsableImage(classicImageView);
+
       let isListening = false;
+      let isImage = false;
+      let imageSource = null;
       if (tagPlayable) {
         isListening = true;
         tagView.style.display = '';
         wrapper.classList.add('listening-mode');
         container.querySelectorAll('.sentence-display').forEach((sd) => sd.remove());
         if (classicView) classicView.remove();
+        if (tagImageView) tagImageView.remove();
+        if (classicImageView) classicImageView.remove();
         setTimeout(function() {
           const btn = tagView.querySelector('.circular-audio-btn');
           if (btn && window.playCircularAudio) window.playCircularAudio(btn);
         }, 120);
+      } else if (imageSentenceDisplay) {
+        /* Screenshot sentence: promote its display in place — it
+           already holds exactly the test image and nothing else. */
+        isImage = true;
+        imageSource = imageSentenceDisplay;
+        imageSentenceDisplay.classList.add('image-source-promoted');
+        wrapper.classList.add('image-mode');
+        sentenceDisplays.forEach((sd) => { if (sd !== imageSentenceDisplay) sd.remove(); });
+        if (tagView) tagView.remove();
+        if (classicView) classicView.remove();
+        if (tagImageView) tagImageView.remove();
+        if (classicImageView) classicImageView.remove();
+      } else if (tagImageUsable) {
+        isImage = true;
+        imageSource = tagImageView;
+        tagImageView.style.display = '';
+        wrapper.classList.add('image-mode');
+        sentenceDisplays.forEach((sd) => sd.remove());
+        if (tagView) tagView.remove();
+        if (classicView) classicView.remove();
+        if (classicImageView) classicImageView.remove();
+      } else if (classicImageUsable) {
+        isImage = true;
+        imageSource = classicImageView;
+        classicImageView.style.display = '';
+        wrapper.classList.add('image-mode');
+        sentenceDisplays.forEach((sd) => sd.remove());
+        if (tagView) tagView.remove();
+        if (classicView) classicView.remove();
+        if (tagImageView) tagImageView.remove();
       } else if (classicView && hasUsableAudio(classicView)) {
         isListening = true;
         wrapper.classList.add('listening-mode');
         container.querySelectorAll('.sentence-display').forEach((sd) => sd.remove());
         if (tagView) tagView.remove();
+        if (tagImageView) tagImageView.remove();
+        if (classicImageView) classicImageView.remove();
       }
       /* Dead/duplicate view cleanup: any listening-view that was not activated
-         is removed so it never leaves a silent/empty audio button behind. */
+         is removed so it never leaves a silent/empty audio button behind.
+         Any image-view that was not activated is removed likewise, so
+         exactly one test surface (button or image) is ever visible. */
       if (!isListening) {
         container.querySelectorAll('.listening-view').forEach((v) => v.remove());
+      }
+      if (!isImage) {
+        container.querySelectorAll('.image-view').forEach((v) => v.remove());
+      }
+
+      /* FRONT IMAGE LIGHTBOX (ADR 009): tap/click (or Enter/Space on
+         the focused image) enlarges the front image in the shared
+         lightbox — same overlay markup and classes as the back, so
+         both sides look identical. Any click inside the overlay or
+         Escape closes it; focus returns to the first image. */
+      if (isImage && imageSource) {
+        const frontImgs = Array.prototype.slice.call(imageSource.querySelectorAll('img'))
+          .filter((im) => {
+            const s = (im.getAttribute('src') || '').trim();
+            return s && !/^(null|undefined)$/i.test(s);
+          });
+        const openImageLightbox = () => {
+          if (document.querySelector('.lightbox-overlay')) return;
+          /* Only local Anki media, mirroring the back controller:
+             refuse remote/file URLs that would leak (IP/DNS) or fail
+             outside the media dir. Relative paths pass. */
+          const blocked = /^((?:https?|file|javascript):|data:text\/html|\/\/)/i;
+          const seen = {};
+          const allowed = [];
+          frontImgs.forEach((im) => {
+            const src = im.getAttribute('src');
+            if (src && !seen[src] && !blocked.test(src)) { seen[src] = 1; allowed.push(im); }
+          });
+          if (!allowed.length) return;
+          const overlay = document.createElement('div');
+          overlay.className = 'lightbox-overlay' + (allowed.length > 1 ? ' is-multi' : '');
+          overlay.setAttribute('role', 'dialog');
+          overlay.setAttribute('aria-modal', 'true');
+          overlay.setAttribute('aria-label', '画像を拡大');
+          /* Field order preserved: front images stack top-to-bottom,
+             so side-by-side lightbox order is left-to-right. */
+          allowed.forEach((pic) => {
+            const clone = document.createElement('img');
+            clone.src = pic.src;
+            clone.className = 'expanded-img';
+            clone.referrerPolicy = 'no-referrer';
+            clone.alt = pic.alt || '';
+            overlay.appendChild(clone);
+          });
+          document.body.appendChild(overlay);
+          const closeOverlay = () => {
+            if (overlay.parentNode) overlay.parentNode.removeChild(overlay);
+            document.removeEventListener('keydown', handleKey);
+            if (frontImgs[0] && frontImgs[0].focus) frontImgs[0].focus();
+          };
+          const handleKey = (e) => {
+            if (e.key === 'Escape') closeOverlay();
+          };
+          /* Any click inside the overlay closes (back precedent:
+             backdrop-only gating made dismissal depend on hitting
+             the exact gaps around the images). */
+          overlay.onclick = () => { closeOverlay(); };
+          document.addEventListener('keydown', handleKey);
+        };
+        frontImgs.forEach((im) => {
+          im.setAttribute('tabindex', '0');
+          im.setAttribute('role', 'button');
+          im.setAttribute('aria-label', '画像を拡大');
+          im.title = '拡大';
+          im.addEventListener('click', openImageLightbox);
+          im.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              openImageLightbox();
+            }
+          });
+        });
       }
 
       /* Static early-exit: with no Expression, word mode is impossible (the
@@ -636,7 +815,7 @@
       try {
         /* Fallback-only word mode: no AnkiConnect fetch in this branch —
            the content search below IS the primary path now. */
-        if (!isListening && !isMobile) {
+        if (!isListening && !isImage && !isMobile) {
           /* BROWSE-PREVIEWER CONTENT SEARCH.
              Identity is reconstructed from field content. NEVER pick
              candidate 0 blindly — duplicates are common (same Expression
@@ -728,6 +907,7 @@
           Number.isFinite(interval) &&
           interval >= LONG_INTERVAL_DAYS &&
           !isListening &&
+          !isImage &&
           hasExpression;
 
         // Explicitly set BOTH classes: WebView DOM re-use can carry
@@ -735,6 +915,7 @@
         // class hides the sentence front, leaving an apparently blank card.
         wrapper.classList.toggle('word-mode', wordMode);
         wrapper.classList.toggle('listening-mode', isListening);
+        wrapper.classList.toggle('image-mode', isImage);
 
         if (DEBUG_MATURE_MODE) {
           let diagnostic = wrapper.querySelector('.mwm-debug');

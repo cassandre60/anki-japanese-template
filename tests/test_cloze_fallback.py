@@ -19,6 +19,9 @@ four front harnesses, asserting the sentence on screen:
      the rebuild still fires (prefix + <b>body</b> + suffix), preserving
      the original purpose of the fallback.
   4. Proper Yomitan card: Sentence already has <b> -> untouched.
+  5. Image-only Sentence (screenshot, no text) with a complete cloze
+     trio -> the image must survive untouched (ADR 009: the cloze
+     rebuild never fires over a textless image sentence).
 
 Run directly:  python3 tests/test_cloze_fallback.py
 Wired into ./verify alongside the other suites. Skipped gracefully
@@ -120,6 +123,7 @@ try {{
   var bolds = sd ? sd.querySelectorAll('b, strong') : [];
   report.boldCount = bolds.length;
   report.boldText = bolds.length ? bolds[0].textContent : null;
+  report.imgCount = sd ? sd.querySelectorAll('img').length : 0;
 }} catch(e) {{ report.err = String(e && e.stack || e); }}
 document.title = JSON.stringify(report);
 </script>
@@ -237,6 +241,17 @@ def main():
         )
         check("bolded: bold marker preserved", r["hasBold"] is True)
         check("bolded: exactly one bold range", r["boldCount"] == 1)
+
+    # Case 5: image-only sentence (ADR 009). The trio is complete, but
+    # the sentence carries no text — rebuilding would wipe the <img>
+    # (sd.textContent = '') and destroy the image front's test surface.
+    r = case(block, "image-only sentence untouched", '<img src="asbp__shot.jpeg" alt="字幕">')
+    if r:
+        check("image-only: sentence-display still present", r["exists"])
+        check("image-only: image preserved (no cloze rebuild over it)",
+              r["imgCount"] == 1)
+        check("image-only: no trio text injected",
+              (r["text"] or "").strip() == "")
 
     print(f"\n{PASS} passed, {FAIL} failed")
     return 1 if FAIL else 0

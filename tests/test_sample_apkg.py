@@ -35,9 +35,12 @@ DECK_NAME = "My Life Decks::Japanese::anki-japanese-template"
 DECK_TREE = ["My Life Decks", "My Life Decks::Japanese", DECK_NAME]
 
 # Ground truth: the requirement Anki 25.x itself computed for this note type
-# (from a real export, 2026-11-12). If the front template's plain field
-# references change, re-derive from a real Anki export and update this.
-EXPECTED_REQ = [[0, "any", [0, 4, 6, 11, 15, 16, 17]]]
+# (from a real export, 2026-11-12; re-derived from a real AnkiConnect
+# exportPackage of the synced deck on 2026-12-18 after the front gained its
+# image-front `{{Picture}}` references -> Picture ord 8 joins the set).
+# If the front template's plain field references change, re-derive from a
+# real Anki export and update this.
+EXPECTED_REQ = [[0, "any", [0, 4, 6, 8, 11, 15, 16, 17]]]
 
 PASS = 0
 FAIL = 0

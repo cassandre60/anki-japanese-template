@@ -184,6 +184,34 @@ FRONT_LISTENING = """<!doctype html><html><head><meta charset="utf-8">
 </div></div>
 </body></html>"""
 
+# Image sentence front (ADR 009): tag/picture source with two stacked
+# images (800x400 + 800x200 SVG data URIs with known intrinsic aspect).
+FRONT_IMAGE = """<!doctype html><html><head><meta charset="utf-8">
+<style>__CSS__</style></head><body>
+<div class="card"><div class="card-wrapper image-mode">
+  <div class="card-container">
+    <div class="sentence-display">彼は約束を守らなかった。</div>
+    <div class="front-word-display">約束</div>
+    <div class="image-view" id="imageview">
+      <img id="frontimg" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='800' height='400'%3E%3Crect width='800' height='400' fill='%232b3a55'/%3E%3C/svg%3E" alt="">
+      <img id="frontimg2" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='800' height='200'%3E%3Crect width='800' height='200' fill='%233b2a55'/%3E%3C/svg%3E" alt="">
+    </div>
+  </div>
+</div></div>
+</body></html>"""
+
+# Promoted variant: an image-only Sentence display carries the image.
+FRONT_IMAGE_PROMOTED = """<!doctype html><html><head><meta charset="utf-8">
+<style>__CSS__</style></head><body>
+<div class="card"><div class="card-wrapper image-mode">
+  <div class="card-container">
+    <div class="sentence-display image-source-promoted" id="promoted">
+      <img id="frontimg" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='800' height='400'%3E%3Crect width='800' height='400' fill='%232b3a55'/%3E%3C/svg%3E" alt="">
+    </div>
+  </div>
+</div></div>
+</body></html>"""
+
 # Wordless back shape (real card 1770666360374): Sentence + Sentence Audio +
 # Picture only — Expression/furigana empty (no .word-display), Word Audio
 # empty (left hero cell bare), no Definition (the two template separators
@@ -332,6 +360,30 @@ PROBE = """(() => {
     const btn = listening.querySelector('.circular-audio-btn');
     r.listenH = lb.height;
     r.listenBtn = btn.getBoundingClientRect().height;
+  }
+  // Image front (ADR 009): front image geometry + discreet hint.
+  const frontImg = document.querySelector('#frontimg');
+  if (frontImg) {
+    const ib = frontImg.getBoundingClientRect();
+    r.frontImgW = ib.width;
+    r.frontImgH = ib.height;
+    r.frontImgAspect = ib.height > 0 ? +(ib.width / ib.height).toFixed(3) : 0;
+    const cont = document.querySelector('.card-container');
+    if (cont) r.frontContW = cont.getBoundingClientRect().width;
+    const frontImg2 = document.querySelector('#frontimg2');
+    if (frontImg2) {
+      r.frontImg2Gap = +(frontImg2.getBoundingClientRect().top - ib.bottom).toFixed(1);
+    }
+  }
+  const imageView = document.querySelector('.image-view');
+  if (imageView) {
+    const hintCs = getComputedStyle(imageView, '::after');
+    r.imgHintContent = hintCs.content || '';
+    r.imgHintFont = parseFloat(hintCs.fontSize) || 0;
+  }
+  const promotedEl = document.querySelector('.image-source-promoted');
+  if (promotedEl) {
+    r.imgHintPromoted = getComputedStyle(promotedEl, '::after').content || '';
   }
   // Context grid: picture beside the sentence on wide screens.
   const ctxPic = document.querySelector('.context-picture');
@@ -1196,6 +1248,52 @@ def main():
         check("front listening: view height in 20-35vh band",
               0.20 * fl["viewportH"] <= fl.get("listenH", 0) <= 0.36 * fl["viewportH"],
               f"listenH={fl.get('listenH', 0):.0f}")
+
+    # ---- Front image card (ADR 009) ----
+    fi = render(FRONT_IMAGE.replace("__CSS__", css), 1440, 900)
+    check("front image: probe returned", fi is not None)
+    if fi:
+        check("front image: no horizontal overflow (desktop)", not fi["hOverflow"])
+        check("front image: natural aspect preserved (800x400 uncropped)",
+              1.95 <= fi.get("frontImgAspect", 0) <= 2.05,
+              f"aspect={fi.get('frontImgAspect')}")
+        check("front image: readable full width (>= 85% of container, never wider)",
+              fi.get("frontImgW", 0) >= 0.85 * fi.get("frontContW", 0)
+              and fi.get("frontImgW", 0) <= fi.get("frontContW", 0) + 1
+              and fi.get("frontImgW", 0) > 400,
+              f"imgW={fi.get('frontImgW')} contW={fi.get('frontContW')}")
+        check("front image: second picture stacks below the first (small gap)",
+              4 <= fi.get("frontImg2Gap", -1) <= 20,
+              f"gap={fi.get('frontImg2Gap')}")
+        check("front image: discreet tap-to-enlarge hint (generated, >= 12px)",
+              "タップで拡大" in (fi.get("imgHintContent") or "")
+              and fi.get("imgHintFont", 0) >= 12,
+              f"hint={fi.get('imgHintContent')!r} font={fi.get('imgHintFont')}")
+
+    fim = render(FRONT_IMAGE.replace("__CSS__", css), 412, 900)
+    check("front image (mobile): probe returned", fim is not None)
+    if fim:
+        check("front image (mobile): no horizontal overflow", not fim["hOverflow"])
+        check("front image (mobile): natural aspect preserved",
+              1.95 <= fim.get("frontImgAspect", 0) <= 2.05,
+              f"aspect={fim.get('frontImgAspect')}")
+        check("front image (mobile): readable full width within the container",
+              fim.get("frontImgW", 0) >= 0.8 * fim.get("frontContW", 0)
+              and fim.get("frontImgW", 0) <= fim.get("frontContW", 0) + 1,
+              f"imgW={fim.get('frontImgW')} contW={fim.get('frontContW')}")
+
+    fip = render(FRONT_IMAGE_PROMOTED.replace("__CSS__", css), 1440, 900)
+    check("front image promoted: probe returned", fip is not None)
+    if fip:
+        check("front image promoted: no horizontal overflow", not fip["hOverflow"])
+        check("front image promoted: natural aspect + readable full width",
+              1.95 <= fip.get("frontImgAspect", 0) <= 2.05
+              and fip.get("frontImgW", 0) >= 0.85 * fip.get("frontContW", 0)
+              and fip.get("frontImgW", 0) <= fip.get("frontContW", 0) + 1,
+              f"aspect={fip.get('frontImgAspect')} imgW={fip.get('frontImgW')} contW={fip.get('frontContW')}")
+        check("front image promoted: discreet tap-to-enlarge hint present",
+              "タップで拡大" in (fip.get("imgHintPromoted") or ""),
+              f"hint={fip.get('imgHintPromoted')!r}")
 
     # ---- Wrapped-furigana edge case (long grouped ruby, 2-line wrap) ----
     # Hero: .word-display rt is always visible by product CSS, so a plain

@@ -2881,3 +2881,7 @@ push , sync
 ---
 
 this is an exmaple card Card ID 1743543442709 as you can see there is some watsed spaced: inlcuding but not limited below 語る above the furigan of 話す etc locate them all and fix them all (obviously with 0 padding everywhere it will look bad and even not functional if you dont leave enought spcae for furigana) so you need to be very careful dont restrict youtslef to those expmales
+
+---
+
+i want to create a new card type: if only an image is the front it is an image sentence card (the analogue of audio sentence card, where in front we only play the sentence audio, and in review to pass you need to listen and understand the whole audio). Like in that case, we put only the image in front and to pass is to read and understand the whole image (they will japanese text in it) do you understand the task? [plan answers: trigger = shape only, example card 1797614608632; field/tag = add nothing; front display = do best] Critical finding: the image is in Sentence itself, duplicated into Picture — i did that on the old template to try to make it work but in the future it should not be the only way to trigger this mode (your tags idea is also good). btw right now a lot of the features of template are unknown to me as the end user, maybe add things in the mds (not that will read them) but also ideally the most important info (critical for the end user to know) directly in template itself (but very discretely)
