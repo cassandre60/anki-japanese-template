@@ -101,11 +101,7 @@ desktop and mobile, mobile expression/sentence hierarchy restored ~1.9x,
 per-kanji distribution) ·
 native-only
 circular audio (`文`/`言葉`, sibling replay link, debounce, playback
-indicator — not true progress) · image sentence front (ADR 009:
-image-only `Sentence` promoted, `#image` + usable image, or pure
-empty-`Sentence`+`Picture`; `#listening` tag outranks, classic-listening
-below; §12b readable uncropped + front lightbox; skips mature mode) ·
-`R` is Anki-owned (never a template
+indicator — not true progress) · `R` is Anki-owned (never a template
 shortcut) · Mature Word Mode (`LONG_INTERVAL_DAYS = 365`,
 desktop-only AnkiConnect content search — one fallback-only path for
 reviewer and Browse previewer (live `guiCurrentCard` read removed),

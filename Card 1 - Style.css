@@ -4,7 +4,7 @@
  * (Tokyo Night Dark / Aki Paper Light)
  *
  * Source & documentation: https://github.com/cassandre60/anki-japanese-template
- * Version: v1.8.98 — auto-bumped by finish.sh; matches the GitHub release tag
+ * Version: v1.8.96 — auto-bumped by finish.sh; matches the GitHub release tag
  *
  * Front = pure retrieval surface (sentence / word / audio only).
  * Back = strong hierarchy: target → reading → meaning → context →
@@ -1806,59 +1806,6 @@ ruby:focus-within rt {
 
 
 /* ==============================================================================
-   11b. IN-CARD FEATURE REFERENCE (quiet, collapsed inside More)
-   ============================================================================== */
-/* Discreet in-card legend for behavior tags + shortcuts. Lives inside
-   .more-section, so it is hidden by default and removed with the More
-   section on cards that have no other secondary content. Muted ink and a
-   12px floor: reference chrome, never a dashboard. Tokens follow both
-   themes (dark Tokyo Night / light Aki Paper). */
-.behavior-help {
-  margin-top: 8px;
-  padding: 6px var(--block-pad-x) 2px;
-  border-top: 1px dashed var(--card-border);
-  font-family: var(--font-interface);
-  font-size: 0.75rem;
-  line-height: 1.55;
-  color: var(--text-muted);
-  text-align: left;
-}
-
-.behavior-help-title,
-.behavior-help-row {
-  display: block;
-}
-
-.behavior-help-title {
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  margin-bottom: 2px;
-}
-
-.behavior-help-row + .behavior-help-row {
-  margin-top: 1px;
-}
-
-.behavior-help-tag {
-  font-weight: 600;
-  letter-spacing: 0.02em;
-}
-
-.behavior-help-keys kbd {
-  display: inline-block;
-  padding: 0 3px;
-  font-family: var(--font-interface);
-  font-size: 0.75rem;
-  font-weight: 600;
-  line-height: 1.2;
-  color: var(--text-muted);
-  background-color: var(--card-bg-elevated);
-  border: 1px solid var(--card-border);
-  border-radius: 3px;
-}
-
-
-/* ==============================================================================
     12. LISTENING MODE FRONT
     ============================================================================== */
 /* Listening cards (audio-only: no definitions, no frequency, has Sentence Audio).
@@ -1907,57 +1854,6 @@ ruby:focus-within rt {
   pointer-events: none;
 }
 
-/* ==============================================================================
-   12b. IMAGE MODE FRONT (ADR 009)
-   ============================================================================== */
-/* Image sentence cards: the front shows only the readable image.
-   Like .listening-view, .image-view is inert until the resolver adds
-   .image-mode. Front images are never scenic — no blur, no crop, no
-   colour filters — full width + auto height is the only sizing, so
-   the text inside the image stays legible at natural aspect. No hint
-   text or other chrome is added: the image is the whole front; its
-   click-to-enlarge affordance is a cursor plus an accessible label
-   only (front purity, PRODUCT.md). */
-.image-view {
-  display: none;
-  padding: 4px 16px;
-  text-align: center;
-}
-
-.card-wrapper.image-mode .image-view {
-  display: block;
-}
-
-/* Image mode is exclusive with the sentence/word fronts, except the
-   promoted image-only sentence display, which IS the image. */
-.card-wrapper.image-mode .sentence-display:not(.image-source-promoted),
-.card-wrapper.image-mode .front-word-display {
-  display: none;
-}
-
-.image-view img,
-.image-source-promoted img {
-  display: block;
-  width: 100%;
-  max-width: 100%;
-  height: auto;
-  margin: 0 auto;
-  cursor: zoom-in;
-}
-
-.image-view img + img,
-.image-source-promoted img + img {
-  margin-top: 8px;
-}
-
-.image-view img:focus-visible,
-.image-source-promoted img:focus-visible {
-  outline: 2px solid var(--accent-color);
-  outline-offset: 2px;
-}
-
-/* Deliberately no ::after hint text: the image is the front. */
-
 
 /* ==============================================================================
     13. MOBILE SPECIFIC OPTIMIZATIONS (< 600px / Samsung Galaxy A50)
@@ -1978,9 +1874,6 @@ ruby:focus-within rt {
   .sentence-display,
   .front-word-display {
     font-size: clamp(1.15rem, 3.9vmin + 0.55rem, 2rem);
-    padding: 4px 6px;
-  }
-  .image-view {
     padding: 4px 6px;
   }
   .sentence-japanese {

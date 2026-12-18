@@ -210,7 +210,7 @@ def main():
     check("Front: listening markup gated behind Definition/Extended/Frequency absence",
           re.search(r"\{\{\^Frequency\}\}[\s\S]*?\{\{#Sentence Audio\}\}\s*<div class=\"listening-view", front) is not None)
     check("Front: listening resolver checks for rendered listening view",
-          "LISTENING + IMAGE RESOLVER" in front and ("querySelector('.listening-view')" in front or "querySelector('.classic-listening-view')" in front))
+          "LISTENING RESOLVER" in front and ("querySelector('.listening-view')" in front or "querySelector('.classic-listening-view')" in front))
     check("Front: sentence front is the universal fallback",
           re.search(r"\{\{#Definition\}\}\s*<div class=\"sentence-display\">", front) is not None)
     check("CSS: listening-view flex styled",
@@ -289,100 +289,6 @@ def main():
     check("CSS: ring described as playback indicator",
           "playback indicator" in css.lower())
 
-    # --- 6g. Image sentence front (ADR 009) ---
-    tag_img_idx = front.find('class="image-view tag-image-view"')
-    classic_img_idx = front.find('class="image-view classic-image-view"')
-    check("Front: tag-image-view present inside the {{#Tags}} block",
-          tag_img_idx > front.find("{{#Tags}}") > -1
-          and tag_img_idx < front.find("{{/Tags}}"))
-    check("Front: classic-image-view present in the pure empty-Sentence + Picture branch",
-          classic_img_idx > -1
-          and "{{^Sentence}}" in front[max(0, classic_img_idx - 600):classic_img_idx]
-          and "{{#Picture}}" in front[max(0, classic_img_idx - 600):classic_img_idx])
-    check("Front: exactly two Picture renders (tag + classic image views)",
-          len(re.findall(r"\{\{Picture\}\}", front)) == 2
-          and "{{edit:Picture}}" not in front)
-    check("Front: image resolver wiring (tag regex, usable-image gate, promoted source)",
-          "hasImageTag = /" in front
-          and "hasUsableImage" in front
-          and "image-source-promoted" in front
-          and "wrapper.classList.add('image-mode')" in front)
-    check("Front: image/listening fronts skip Mature Word Mode + interval retrieval",
-          "classList.remove('listening-mode', 'word-mode', 'image-mode')" in front
-          and "if (!isListening && !isImage && !isMobile)" in front
-          and len(re.findall(r"!isListening &&\s+!isImage", front)) >= 2
-          and "wrapper.classList.toggle('image-mode', isImage)" in front)
-    check("Front: image lightbox (shared overlay classes, button semantics, Escape close, reuse cleanup)",
-          "openImageLightbox" in front
-          and "lightbox-overlay" in front
-          and "画像を拡大" in front
-          and "e.key === 'Escape'" in front
-          and "querySelectorAll('.lightbox-overlay')" in front)
-    seg_start = css.find("12b. IMAGE MODE FRONT")
-    seg = css[seg_start:css.find("13. MOBILE", seg_start)] if seg_start > -1 else ""
-    check("CSS §12b: image front inert until .image-mode, promoted sentence excepted",
-          bool(seg)
-          and ".card-wrapper.image-mode .image-view" in seg
-          and ":not(.image-source-promoted)" in seg
-          and ".card-wrapper.image-mode .front-word-display" in seg)
-    check("CSS §12b: front images readable + uncropped (sizing authority, no scenic pipeline)",
-          re.search(r"\.image-view img[^{]*\{[^}]*max-width:\s*100%", seg) is not None
-          and "height: auto" in seg
-          and "blur(" not in seg and "object-fit" not in seg and "filter:" not in seg)
-    check("CSS §12b: no hint chrome on the front image (image is the whole front)",
-          'content: "タップで拡大"' not in css
-          and "content:" not in seg
-          and "cursor: zoom-in" in seg
-          and ".image-view" in css[css.find("13. MOBILE"):])
-    # Image cards must stay silent on the front: Anki's reviewer auto-plays
-    # any raw audio field in the front HTML at card load, before JS runs, so
-    # the image case (empty Sentence + Picture) must not render one at all.
-    pure_branch = front[front.find("{{^Frequency}}"):]
-    img_case_region = pure_branch[pure_branch.find("{{^Sentence}}"):]
-    no_picture_arm_start = img_case_region.find("{{^Picture}}")
-    image_only_arm = img_case_region[:no_picture_arm_start] if no_picture_arm_start > -1 else img_case_region
-    check("Front: image case renders no raw audio field on the front (no autoplay)",
-          no_picture_arm_start > 0
-          and "{{Sentence Audio}}" not in image_only_arm
-          and "{{Word Audio}}" not in image_only_arm
-          and "classic-image-view" in image_only_arm)
-    check("Front: classic listening keeps its raw audio field (text / no-Picture shapes)",
-          re.search(r"\{\{\^Picture\}\}[\s\S]*?\{\{#Sentence Audio\}\}[\s\S]*?\{\{Sentence Audio\}\}",
-                    pure_branch) is not None
-          and re.search(r"\{\{#Sentence\}\}[\s\S]*?\{\{#Sentence Audio\}\}[\s\S]*?\{\{Sentence Audio\}\}",
-                        pure_branch) is not None)
-
-    # --- 6h. In-card feature reference (back card, inside More) ---
-    help_match = re.search(r'<div class="behavior-help"[\s\S]*?</div>', back)
-    more_open = back.find('class="more-section"')
-    more_toggle = back.find('class="more-toggle"')
-    check("Back: in-card feature reference exists inside .more-section",
-          help_match is not None
-          and 0 <= more_open < help_match.start() < more_toggle)
-    if help_match:
-        help_src = help_match.group(0)
-        check("Back: feature reference lists the #listening and #image behavior tags",
-              'class="behavior-help-tag">#listening</span>' in help_src
-              and 'class="behavior-help-tag">#image</span>' in help_src)
-        check("Back: feature reference lists the Z/X/C/F shortcuts",
-              all(f"<kbd>{key}</kbd>" in help_src for key in "ZXCF"))
-        check("Back: feature reference never lists R (Anki-owned)",
-              "<kbd>R</kbd>" not in help_src and ">R<" not in help_src)
-        # Empty-collapse guard: the help must not count as secondary content,
-        # or More would stay alive on otherwise-secondary-free cards.
-        check("Back: feature reference does not defeat More empty-collapse",
-              "secondary-block" not in help_src
-              and "extended-full" not in help_src
-              and "source-footer" not in help_src
-              and re.search(
-                  r"if \(!section\.querySelector\('\.secondary-block, \.extended-full, "
-                  r"\.source-footer, template\.extended-full-tpl'\)\)", back) is not None)
-    help_css = re.search(r"\.behavior-help\s*\{([^}]*)\}", css)
-    check("CSS: .behavior-help is muted 12px chrome (--text-muted, 0.75rem)",
-          help_css is not None
-          and "var(--text-muted)" in help_css.group(1)
-          and re.search(r"font-size:\s*(?:0\.75rem|12px)", help_css.group(1)) is not None)
-
     # --- 7. Font sizing source-of-truth ---
     check("Back: no JS font-scaler overriding CSS (inline fontSize ban)",
           "el.style.fontSize" not in back and "autoScaleBackSentence" not in back)
@@ -426,7 +332,7 @@ def main():
           and front.index("const isMobile") < front.index("if (isMobile)")
           and re.search(r"const isMobile = /Android\|iPhone\|iPad\|iPod/i\.test\(", front) is not None)
     check("Front: mobile guard stays inside the mature-mode try (finally still reveals/resets)",
-          "if (!isListening && !isImage && !isMobile)" in front
+          "if (!isListening && !isMobile)" in front
           and "if (!isMobile) try" not in front)
     check("Front: QtWebEngine allowlist — fetch only from desktop Anki's engine",
           re.search(r"const post = \(action, params\) => \{[\s\S]*?/QtWebEngine/i\.test\(ua\)", front) is not None
