@@ -344,10 +344,15 @@ def main():
     check("Front: retrieval latency is measured and logged",
           "performance.now" in front and "elapsedMs" in front
           and "[Mature Word Mode] source=" in front)
-    check("Front: reveal cap bounds worst-case hidden time",
-          "setTimeout(reveal, 400)" in front)
-    check("Front: AnkiConnect calls fail fast when Anki is wedged (safe sentence fallback)",
-          "AnkiConnect timeout" in front and ", 500)" in front)
+    check("Front: reveal cap bounds worst-case hidden time (safety reveal inside CSS gate)",
+          "SAFETY_REVEAL_MS = 750" in front
+          and "setTimeout(reveal, SAFETY_REVEAL_MS)" in front)
+    check("Front: AnkiConnect calls share a bounded deadline strictly inside the reveal cap",
+          "LOOKUP_DEADLINE_MS = 650" in front
+          and "AnkiConnect timeout" in front
+          and "remainingMs" in front)
+    check("Front: post-reveal lock prevents late word-mode swap after sentence painted",
+          "alreadyPainted" in front and "!alreadyPainted" in front)
     check("Front: temporary toast diagnostic removed (no TEMP-DIAG remnants)",
           "TEMP-DIAG" not in front and "ankiShowToast" not in front)
     check("Front: on-card debug diagnostic present (mwm-debug)",
@@ -359,7 +364,7 @@ def main():
           re.search(r"\.card-wrapper:not\(\.back-card\)\s*>\s*\.card-container\s*\{[^}]*visibility:\s*hidden", css) is not None)
     check("Front: CSS-only bounded reveal prevents a permanently blank front",
           "@keyframes front-reveal-gate" in css
-          and re.search(r"animation:\s*front-reveal-gate\s+0s\s+400ms\s+forwards", css) is not None)
+          and re.search(r"animation:\s*front-reveal-gate\s+0s\s+800ms\s+forwards", css) is not None)
     check("Front: markup carries no inline hidden style; script reveals after the decision",
           'style="visibility: hidden;"' not in front
           and "container.style.visibility = 'visible'" in front)

@@ -2881,3 +2881,8 @@ push , sync
 ---
 
 this is an exmaple card Card ID 1743543442709 as you can see there is some watsed spaced: inlcuding but not limited below 語る above the furigan of 話す etc locate them all and fix them all (obviously with 0 padding everywhere it will look bad and even not functional if you dont leave enought spcae for furigana) so you need to be very careful dont restrict youtslef to those expmales
+
+---
+
+for  Card ID	1730152268967
+the snetnece flashes infrontbeforegetting only the word, can you fix this beahviour?(so no flshing)

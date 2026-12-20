@@ -4,7 +4,7 @@
  * (Tokyo Night Dark / Aki Paper Light)
  *
  * Source & documentation: https://github.com/cassandre60/anki-japanese-template
- * Version: v1.8.96 — auto-bumped by finish.sh; matches the GitHub release tag
+ * Version: v1.8.99 — auto-bumped by finish.sh; matches the GitHub release tag
  *
  * Front = pure retrieval surface (sentence / word / audio only).
  * Back = strong hierarchy: target → reading → meaning → context →
@@ -505,19 +505,21 @@
 
 /* 5a. FRONT ANTI-FLASH GATE (sentence vs mature word mode).
    The front's mode (sentence / mature word mode / listening) is decided by
-   an async AnkiConnect lookup, so a container painted by default shows the
-   sentence first and then visibly swaps to the bare word (~30ms later) on
-   mature cards — reported as "I see the whole sentence for a fraction of a
-   second and then only 外国". The container paints only once the mode is
-   decided.
+   an async AnkiConnect lookup (two calls: findCards + cardsInfo, ~150ms
+   idle and more when Anki is busy), so a container painted by default shows
+   the sentence first and then visibly swaps to the bare word on mature
+   cards — reported on 外国 (1729075329042) and 写真を撮る (1730152268967).
+   The container paints only once the mode is decided.
    This is NOT the old blank-front failure: the keyframe is a JS-independent
-   net that reveals the card at a bounded 400ms even if the card script dies
-   or is throttled, so a blank front is impossible. The script's own
-   `reveal()` normally fires far sooner (~25-60ms). Scoped to the front
-   (`.back-card` is the back wrapper). */
+   net that reveals the card at a bounded 800ms even if the card script dies
+   or is throttled, so a blank front is impossible. The script shares a
+   650ms lookup deadline and 750ms safety reveal inside this 800ms gate,
+   and locks out late word-mode swaps if the container is already visible,
+   so a sentence can never paint first and swap to the bare word. Scoped to
+   the front (`.back-card` is the back wrapper). */
 .card-wrapper:not(.back-card) > .card-container {
   visibility: hidden;
-  animation: front-reveal-gate 0s 400ms forwards;
+  animation: front-reveal-gate 0s 800ms forwards;
 }
 
 @keyframes front-reveal-gate {

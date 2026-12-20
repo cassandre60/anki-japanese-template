@@ -62,12 +62,16 @@ mechanically verified*. Code implements; tests enforce.
   never both modes and never flashes one before the other**: the container
   is hidden by CSS until the async mode decision (sentence / mature word
   mode / listening) is applied, and a **JS-independent CSS keyframe reveals
-  it at a bounded 400ms**, so a script error, slow async call or throttled
+  it at a bounded 800ms**, so a script error, slow async call or throttled
   timer can never leave a blank front. `reveal()` (called after the decision
-  and on every exit path) is the fast path (~25-60ms); the keyframe is the
-  guarantee. Scoped to the front (`.card-wrapper:not(.back-card)`), so the
-  back card is unaffected. A mature card must never paint the sentence first
-  and then swap to the bare word.
+  and on every exit path) is the fast path (~150ms when AnkiConnect runs,
+  ~0ms on mobile/listening/no-Expression); a shared 650ms lookup deadline,
+  a 750ms safety reveal, and a post-reveal lock (`alreadyPainted`) ensure
+  that a slow/stalled lookup can never flip `.word-mode` on after the
+  sentence has already painted. Scoped to the front
+  (`.card-wrapper:not(.back-card)`), so the back card is unaffected. A
+  mature card must never paint the sentence first and then swap to the bare
+  word.
 - Cloze rebuild fires only when Sentence lacks `<b>`/`<strong>` **and** the
   full prefix/body/suffix trio is non-empty. A fuller sentence that already
   contains the trio is never replaced by a cloze fragment of itself

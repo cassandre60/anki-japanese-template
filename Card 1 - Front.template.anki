@@ -40,12 +40,14 @@
            override in the stylesheet's mobile block). No JS involved.
          - Front reveal is deterministic and safe: the container is hidden
            by CSS only until the mode is decided, and a JS-independent
-           keyframe reveals it at a bounded 400ms even if this script dies.
-           So no script error, slow async call or throttled timer can leave
-           a blank front, and a mature card never flashes the sentence
-           before swapping to the bare word. JS only enhances (listening
-           button, mature word mode). R shortcut is Anki-owned; the
-           template's custom shortcuts are Z/X/C only.
+           keyframe reveals it at a bounded 800ms even if this script dies.
+           A shared 650ms AnkiConnect lookup budget + 750ms safety reveal
+           + post-reveal lock guarantee that no script error, slow async
+           call or throttled timer can leave a blank front, and a mature
+           card never flashes the sentence before swapping to the bare
+           word. JS only enhances (listening button, mature word mode).
+           R shortcut is Anki-owned; the template's custom shortcuts are
+           Z/X/C only.
 
          Minimalism (PRODUCT.md): the front shows NO other UI — no tags,
          no badges, no metadata, no labels, NO AUDIO on normal cards.
@@ -363,14 +365,19 @@
 
       /* Reveal belt. The container starts hidden (stylesheet §5a) so the
          sentence never paints before a mature word-mode swap. CSS reveals
-         it at a bounded 400ms regardless of script health; these calls make
-         the common path fast (decision is ~25-60ms) and are also a belt for
-         clients that inject the container visible. Mobile skips retrieval
-         entirely, so it reveals at once. */
+         it at a bounded 800ms regardless of script health; the shared
+         650ms AnkiConnect lookup budget + 750ms safety reveal stay
+         strictly inside that CSS cap, and `revealed` prevents any late
+         word-mode swap after the sentence has painted. Mobile skips
+         retrieval entirely, so it reveals at once. */
+      const LOOKUP_DEADLINE_MS = 650;
+      const SAFETY_REVEAL_MS = 750;
+      let revealed = false;
       const reveal = () => {
+        revealed = true;
         container.style.visibility = 'visible';
       };
-      const safetyTimeout = setTimeout(reveal, 400);
+      const safetyTimeout = setTimeout(reveal, SAFETY_REVEAL_MS);
       if (isMobile) { reveal(); clearTimeout(safetyTimeout); }
 
       /* --- CLOZE FALLBACK (BEGIN — headless check extracts this block verbatim) ---
@@ -583,10 +590,10 @@
         return;
       }
 
-      /* Anki-Connect helper with timeout + platform guard. 500ms is ~15x
-         the measured healthy localhost latency (~25ms/call), so it only
-         ever binds a wedged/busy Anki — and the fallback is always the
-         safe sentence front, never a hang.
+      /* Anki-Connect helper with shared deadline + platform guard. Both
+         requests share the single LOOKUP_DEADLINE_MS budget (650ms total,
+         leaving a 150ms margin before the 800ms CSS reveal gate), so a
+         slow or wedged Anki never races the gate.
 
          PLATFORM GUARD — DESKTOP-ONLY (this is the downloadfile.bin fix):
          fetch() only
@@ -610,10 +617,15 @@
         if (!/QtWebEngine/i.test(ua)) {
           return Promise.reject(new Error('requires desktop QtWebEngine'));
         }
+        const remainingMs = Math.max(0, LOOKUP_DEADLINE_MS - (nowMs() - t0));
+        if (revealed || remainingMs <= 0) {
+          return Promise.reject(new Error('AnkiConnect timeout'));
+        }
         const ctl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
-        const timeout = new Promise((_, rej) =>
-          setTimeout(() => { try { ctl && ctl.abort(); } catch (_) {} rej(new Error('AnkiConnect timeout')); }, 500)
-        );
+        let reqTimer = null;
+        const timeout = new Promise((_, rej) => {
+          reqTimer = setTimeout(() => { try { ctl && ctl.abort(); } catch (_) {} rej(new Error('AnkiConnect timeout')); }, remainingMs);
+        });
         const fetchPromise = fetch('http://127.0.0.1:8765', {
           method: 'POST',
           ...(ctl ? { signal: ctl.signal } : {}),
@@ -621,6 +633,8 @@
         }).then(r => r.json()).then(data => {
           if (data.error) throw new Error(data.error);
           return data.result;
+        }).finally(() => {
+          if (reqTimer) clearTimeout(reqTimer);
         });
         return Promise.race([fetchPromise, timeout]);
       };
@@ -723,7 +737,19 @@
           wordEl && (wordEl.textContent || '').trim()
         );
 
+        /* Post-reveal lock: if the safety timer or CSS front-reveal-gate
+           already painted the sentence, never swap it to the bare word. */
+        const alreadyPainted = revealed || (
+          typeof getComputedStyle === 'function' &&
+          getComputedStyle(container).visibility === 'visible'
+        );
+        if (alreadyPainted && typeof interval === 'number' &&
+            interval >= LONG_INTERVAL_DAYS) {
+          source = 'reveal-gate-expired → sentence fallback';
+        }
+
         wordMode =
+          !alreadyPainted &&
           typeof interval === 'number' &&
           Number.isFinite(interval) &&
           interval >= LONG_INTERVAL_DAYS &&
